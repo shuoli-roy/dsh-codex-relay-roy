@@ -1,0 +1,51 @@
+// Functional contracts of the built plug-in. Not a visual browser test.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {JSDOM} from 'jsdom';
+import {startClient,store} from './helpers/relay-client-fixture.mjs';
+import React from 'react';
+test('built Relay dock, official sidebar, file-address encoding, draft, diff and visible-tab lifecycle',async t=>{
+  const dom=new JSDOM('<!doctype html>',{url:'http://localhost',pretendToBeVisual:true});
+  for(const name of ['window','document','navigator','HTMLElement','Element','Node'])Object.defineProperty(globalThis,name,{value:dom.window[name],configurable:true});
+  globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+  const {act,render,fireEvent,cleanup}=await import('@testing-library/react');
+  const mounted=store('A'),opened=[],calls=[];let def,visible=true;
+  const sidebarRight={mounted,openResource:(...args)=>opened.push(args),openTab:key=>opened.push(key)};
+  const sidebarRightTabs={register(row){def=row;return ()=>{def=null}}};
+  const sessionRows={A:{agentPreset:'relay-codex',cwd:'D:\\My Files'},B:{agentPreset:'standard',cwd:'D:\\My Files'}};
+  const snapshot={sessionId:'A',stamp:'first',active:true,phase:'active',summary:{mode:'default',files:1,done:1,total:3,count:0}};
+  const controls={canSteer:true,inputToken:'key',mode:'default',queue:[],compact:'idle'};
+  const review={files:[{id:'one',path:'a #.txt',added:1,deleted:1,kind:'update',canUndo:false}],active:true,total:1,added:1,deleted:1};
+  const activity={groups:[],agents:[],threadId:'thread',turnId:'turn',sessionId:'A'};
+  const rpc=async(channel,method,p,signal)=>{
+    assert.equal(channel,'/relay-codex-workbench');signal.throwIfAborted();calls.push(p);
+    if(method==='status')return {ok:true,value:{...snapshot,tab:p.tab,data:({controls,review,activity})[p.tab]}};
+    if(p.op==='mode'){controls.mode=p.args.mode;return {ok:true,value:controls};}
+    if(p.op==='diff')return {ok:true,value:{rows:[{mark:'@',text:'@@ -1 +1 @@'},{mark:'+',newLine:1,text:'new'}]}};
+    throw Error('unexpected action');
+  };
+  const f=startClient(dom,{rpc,sidebarRight,sidebarRightTabs,sessionRows,language:'zh'});
+  t.after(()=>{cleanup();f.dispose();dom.window.close()});
+  assert.equal(def.keepMounted,true);assert.equal(def.title(),'Relay 工作台');assert.equal(calls.length,0);
+  const dock=f.entries.find(e=>e.options.id===def.kind);const panel=f.entries.find(e=>e.options.key===def.id);
+  assert.equal(dock.options.name,'conversation.composer.dock');assert.equal(panel.options.name,'sidebar.right.pane.tab');
+  const props={sessionId:'A',useSessions:pick=>pick({byId:sessionRows}),useTabInfo:()=>({tab:{visible}}),useProjection:()=>undefined,t:f.t};
+  const injected=panel.inject('A');const side=()=>React.createElement(panel.component,{...props,...injected});
+  const ui=render(React.createElement(dock.component,{...props,...dock.inject('B'),sessionId:'B'}));assert.equal(ui.container.textContent,'');assert.equal(calls.length,0);
+  ui.rerender(React.createElement(dock.component,{...props,...dock.inject('A')}));await act(async()=>{});
+  assert.match(ui.container.textContent,/工作台1\/3/);fireEvent.click(ui.getByRole('button',{name:'Relay 工作台'}));assert.equal(opened[0],def.kind);
+  ui.rerender(side());await act(async()=>{});
+  const click=async name=>act(async()=>{fireEvent.click(ui.getByRole('button',{name}))});
+  await click('计划 Plan');assert.equal(controls.mode,'plan');
+  fireEvent.change(ui.getByRole('textbox',{name:'补充指令'}),{target:{value:'do not lose'}});
+  await click(/^文件/);const details=ui.container.querySelector('.roy-review details');assert.ok(details);
+  await act(async()=>{details.open=true;fireEvent(details,new window.Event('toggle'));});
+  assert.equal(ui.container.querySelector('[data-sign="+"] code').textContent,'new');
+  await click('评论此段');assert.match(ui.container.querySelector('.rw-notes textarea').value,/a #\.txt · Codex @@ -1 \+1 @@/);
+  await click(/^执行/);assert.match(ui.container.textContent,/后台终端/);
+  snapshot.stamp='next';controls.inputToken='next';await click(/^任务/);
+  assert.equal(ui.getByRole('textbox',{name:'旧草稿'}).value,'do not lose');assert.equal(calls.some(p=>['queue','steer'].includes(p.op)),false);
+  injected.openFile('D:\\My Files\\a #.txt',13);assert.equal(opened[1][0],'dsh-resource://file/session/A/a%20%23.txt');assert.equal(opened[1][1].params.line,13);
+  mounted.set('B');assert.throws(()=>injected.openFile('D:\\My Files\\a #.txt',9));assert.throws(()=>injected.openPanel());
+  const n=calls.length;visible=false;ui.rerender(side());await act(async()=>{});assert.equal(calls.length,n);
+});

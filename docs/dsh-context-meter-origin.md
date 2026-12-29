@@ -1,0 +1,13 @@
+# DeepSeek Harness context-meter origin and native Codex limitations
+
+This plugin adapts the MIT-licensed `ContextMeter.tsx` and `ContextMeter.module.css` from the official DeepSeek Harness source at commit [`a4c74a91e06b00fe0b0937bde982170c526cc842`](https://github.com/deepseek-ai/deepseek-harness/commit/a4c74a91e06b00fe0b0937bde982170c526cc842) (DSH `v0.1.5-rc.3`; the checked `rc.2` component has the same placement and interface).
+
+- [Native React component](https://github.com/deepseek-ai/deepseek-harness/blob/a4c74a91e06b00fe0b0937bde982170c526cc842/packages/client/ui-conversation/src/client/skeleton/ContextMeter.tsx)
+- [Native styles](https://github.com/deepseek-ai/deepseek-harness/blob/a4c74a91e06b00fe0b0937bde982170c526cc842/packages/client/ui-conversation/src/client/skeleton/ContextMeter.module.css)
+- [Original MIT LICENSE](licenses/deepseek-harness-LICENSE), Copyright (c) 2026 DeepSeek. A complete byte-identical copy ships in the tarball.
+
+**Modified-files notice.** `src/client/DshCodexContextMeter.tsx` and `src/client/DshCodexContextMeter.module.css` transplant the native ring, compact token heading and progress bar but read only the validated WSL Codex App Server `thread/tokenUsage/updated` last-input/model-window snapshot. They do not import DSH's private `ContextMeter` module or use DSH's aggregate-per-Turn `contextPressure` projection: multiple native model calls in one DSH Turn would make that numerator too large. Codex App Server does not report actual System prompt / Tool definitions / Messages token totals. Consequently the adapted panel **omits those three rows rather than inventing numbers**; it must never display a DSH-visible-surface heuristic as if it measured hidden native Codex internals. The sample is the last measured prompt, not an exact prediction for the next request.
+
+**Current placement and compatibility (roy.27).** `NativeContextDock` mounts in the public `conversation.composer.dock` slot. Fast and quota controls stay in `conversation.input.right`. A rendered Relay ring suppresses the separate generic DSH occupancy ring only in the same composer, so generic estimations cannot be confused with native Codex samples; stock activity and cumulative-usage entries remain separate. The Relay popovers no longer call the retired `useAnchoredPosition` export. This is a rendering change only: provenance checks, compaction estimates, and the treatment of original counts above the provider-reported window are retained.
+
+The component does not modify the installed DSH checkout or user profile. Future Host slot or telemetry contract changes still require compatibility testing; no exact next-request token budget is claimed.

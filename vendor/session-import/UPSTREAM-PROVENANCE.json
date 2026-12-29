@@ -1,0 +1,31 @@
+{
+  "upstream": {
+    "name": "relay-dsh-plugin-session-import",
+    "version": "0.2.3",
+    "repository": "git+https://github.com/yangbobo2021/relay-dsh-plugin-session-import.git",
+    "registryTarball": "https://registry.npmjs.org/relay-dsh-plugin-session-import/-/relay-dsh-plugin-session-import-0.2.3.tgz"
+  },
+  "patch": {
+    "before": "IconDownloadOutline16",
+    "after": "IconDownloadOutlineRegular",
+    "note": "Only the download icon identifier changes; provider-neutral host, contracts, menu, registration and CSS behavior are unchanged."
+  },
+  "originalSha256": {
+    "LICENSE": "4a3693e6803bf4635d24360e6bb7b8ee9f8e41a552c6702a3edc17aebf9a8d67",
+    "lib/host-plugin.js": "3b8c1052550bbdd0253a366185741347f9c68e607d03ef28bb2c34236c167fc8",
+    "lib/host-plugin.js.map": "5ce9ea190d3d77b2ac13f85dcb7ece80cb1406fa71683f089f0fe073aedaa0cd",
+    "lib/contracts.js": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+    "lib/contracts.d.ts": "1cc8115789546d34110803926b83219b205b8627d02df8c74881b85f08655663",
+    "lib/client.js": "2c5662225aeee9aed701c0bbbd71a054ce1c97e322aece4ba509b4608d014074",
+    "lib/client.js.map": "7a6426e46121a94f412ef0014594cff8f5c7f0769c0855f6bc9b3149c8733cb1"
+  },
+  "vendoredSha256": {
+    "LICENSE": "4a3693e6803bf4635d24360e6bb7b8ee9f8e41a552c6702a3edc17aebf9a8d67",
+    "lib/host-plugin.js": "3b8c1052550bbdd0253a366185741347f9c68e607d03ef28bb2c34236c167fc8",
+    "lib/host-plugin.js.map": "5ce9ea190d3d77b2ac13f85dcb7ece80cb1406fa71683f089f0fe073aedaa0cd",
+    "lib/contracts.js": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+    "lib/contracts.d.ts": "1cc8115789546d34110803926b83219b205b8627d02df8c74881b85f08655663",
+    "lib/client.js": "1923417801941034179982910dfc1953629eadd8963bb87d556a6b963da62b7f",
+    "lib/client.js.map": "c9a5d5ae8e071879f851b2884e82702f2250a02ce544211aed5c6e15a86a5ef7"
+  }
+}

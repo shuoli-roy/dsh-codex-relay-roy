@@ -1,0 +1,31 @@
+{
+  "provenance": "Actual Luna numeric timestamps extracted read-only with the official assistantStreamFirstTokenTime helper; no body, text, replay, tools or credentials. First token is the helper's reasoning-chunks arrival, never guessed from block-start.",
+  "timings": [
+    {
+      "eventSeq": 49,
+      "turn": 1,
+      "step": 1,
+      "provider": "relay-codex",
+      "model": "gpt-6-luna",
+      "firstTokenTime": 1792150774708,
+      "completionTime": 1792150803442,
+      "outputTokens": 1982,
+      "reasoningTokens": 659,
+      "observedDurationMs": 28734,
+      "tokensPerSecond": 68.97751792301803
+    },
+    {
+      "eventSeq": 66,
+      "turn": 2,
+      "step": 1,
+      "provider": "relay-codex",
+      "model": "gpt-6-luna",
+      "firstTokenTime": 1792150848365,
+      "completionTime": 1792150885929,
+      "outputTokens": 1237,
+      "reasoningTokens": 312,
+      "observedDurationMs": 37564,
+      "tokensPerSecond": 32.93046533915451
+    }
+  ]
+}

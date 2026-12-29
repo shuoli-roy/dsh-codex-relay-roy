@@ -1,0 +1,8 @@
+DSH-Codex relay Roy is an independently maintained local fork.
+Baseline: dsh-codex-native-wsl 0.3.0-wsl.2 supplied by the user; original upstream relay-dsh-plugin-codex v0.2.4.
+Original MIT copyright and license notices remain in LICENSE and docs/licenses.
+Source reconstruction comes from embedded sourcesContent, not a complete upstream repository checkout. See PROVENANCE.json.
+Roy changes: independent package identity, reproducible local build/test scaffolding, revised context placement, settings features, and WSL Codex process-scoped network configuration.
+Network settings UX, HTTP(S) origin validation and anonymous-probe classifications are informed by DSH-Codex connect Roy 0.2.1-roy.2 (Copyright 2026 Frank Song; Apache-2.0). Its license is retained in docs/licenses/codex-connect-LICENSE. The Windows Undici global dispatcher and OAuth/account data are not copied or used by the WSL relay network implementation.
+Starting with roy.26 this tarball no longer includes the shared sidebar import module. Its historical license, notice and provenance are retained. The relay now owns the import controls in its own plugin panel.
+No credential files or Codex history were copied into this project. baseline/ contains only the installed plugin package snapshot and is excluded from release files.

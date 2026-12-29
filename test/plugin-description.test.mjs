@@ -1,0 +1,26 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+const read=file=>fs.readFileSync(new URL('../'+file,import.meta.url),'utf8')
+test('Relay descriptions include localized standalone and optional settings hub paths',()=>{
+ const en=JSON.parse(read('locale/en.json')),zh=JSON.parse(read('locale/zh.json'))
+ assert.equal(en.meta.title,'DSH-Codex Relay')
+ assert.equal(zh.meta.title,en.meta.title)
+ assert.match(zh.meta.description,/设置 → DSH-Codex Relay/)
+ assert.match(zh.meta.description,/设置 → 插件设置 → DSH-Codex Relay/)
+ assert.match(zh.meta.description,/检查更新/)
+ assert.match(zh.meta.description,/分开计费/)
+ assert.match(zh.meta.description,/会话导入/)
+ assert.match(en.meta.description,/Settings → DSH-Codex Relay/)
+ assert.match(en.meta.description,/Settings → Plugin settings → DSH-Codex Relay/)
+ assert.doesNotMatch(en.meta.description + zh.meta.description,/Built-in plugins|内置插件/)
+ assert.doesNotMatch(en.meta.description,/\p{Script=Han}/u)
+ assert.match(en.meta.description,/Check updates/)
+ assert.match(en.meta.description,/confirmation/)
+ assert.match(en.meta.description,/standalone/)
+ const doc=read('README.md')
+ assert.doesNotMatch(doc,/\p{Script=Han}/u)
+ assert.match(doc,/0\.3\.0-roy\.38/)
+ assert.match(en.meta.description,/Session import/)
+ assert.match(doc,/does not install anything/)
+})

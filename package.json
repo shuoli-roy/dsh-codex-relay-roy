@@ -1,0 +1,140 @@
+{
+  "name": "dsh-codex-relay-roy",
+  "displayName": "DSH-Codex Relay",
+  "version": "0.3.0-roy.38",
+  "private": true,
+  "type": "module",
+  "description": "Independently maintained Roy relay for official Linux Codex through WSL on DSH Desktop.",
+  "license": "MIT",
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": "^0.4.0-rc.1"
+  },
+  "main": "lib/host-plugin.js",
+  "exports": {
+    ".": "./lib/host-plugin.js",
+    "./client": "./lib/client.js",
+    "./typert": "./lib/typert.host.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "locale/*.json",
+    "icon.svg",
+    "lib",
+    "src",
+    "internal",
+    "test",
+    "scripts/build.mjs",
+    "scripts/upgrade-plan.mjs",
+    "scripts/verify-ui-release.mjs",
+    "docs/licenses",
+    "docs/maintenance-roy23.md",
+    "docs/maintenance-roy24.md",
+    "docs/codex-connect-component-origin.md",
+    "docs/dsh-context-meter-origin.md",
+    "!scripts/unify-settings-ui.mjs",
+    "!scripts/finalize-version.mjs",
+    "!scripts/enable-roy.mjs",
+    "!scripts/install-desktop.ps1",
+    "!scripts/rollback-desktop.ps1",
+    "!.test-deps",
+    "!.test-deps/**",
+    "!.asar-tools.cjs",
+    "!.asar.ps1",
+    "!.baseline-test.log",
+    "vendor/session-import/LICENSE",
+    "vendor/session-import/NOTICE",
+    "vendor/session-import/UPSTREAM-PROVENANCE.json",
+    "presets",
+    "cordis.patch.yml",
+    "LICENSE",
+    "NOTICE",
+    "PROVENANCE.json",
+    "*.mjs",
+    "*.js",
+    "*.mts",
+    "!desktop-reference-client.js",
+    "!scripts/inspect-desktop.mjs",
+    "!scripts/capture-protocol-contract.mjs",
+    "!scripts/recover-styles.mjs"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-tool",
+        "@deepseek-ai/dsh-client-ui-primitives",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-store",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-api-workspace-controller",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-model-selection"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-llm": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-session": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-session-store": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-scope": "^0.4.0-rc.1",
+    "@deepseek-ai/dsh-typert-protocol": "^0.4.0-rc.1",
+    "react": "^19.3.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-scope": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-llm": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-session": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-session-store": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-typert-protocol": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "3.18.4",
+    "lucide-react": "1.37.0",
+    "zod": "4.6.5",
+    "@deepseek-ai/cosmokit": "1.8.6"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "10.4.1",
+    "@testing-library/react": "16.3.0",
+    "esbuild-wasm": "0.25.12",
+    "jsdom": "26.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "verify": "npm run build && npm test"
+  }
+}

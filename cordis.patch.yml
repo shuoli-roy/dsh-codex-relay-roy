@@ -1,0 +1,11 @@
+- insert:
+    - id: relay-codex-host
+      name: 'dsh-codex-relay-roy'
+    - id: preset-relay-codex
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: relay-codex
+        name: DSH-Codex Relay
+        description: Run and resume native Codex CLI threads from WSL inside DSH.
+        order: 2
+        plugins: []

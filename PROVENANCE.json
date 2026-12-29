@@ -1,0 +1,299 @@
+{
+  "package": "dsh-codex-native-wsl",
+  "version": "0.3.0-wsl.2",
+  "source": "Embedded source maps from locally supplied release; not a claim of complete upstream repository",
+  "maintenanceNote": "Historical extraction inventory, not a current package file list. In roy.23 CodexContextPortal and four unused settings CSS files were retired; origin records and license attribution remain preserved.",
+  "extracted": [
+    {
+      "face": "host-plugin",
+      "path": "internal/plugin-sdk.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-command.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "wsl-path.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "wsl-runtime.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "app-server-client.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "execution-guidance.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "connection-status.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "session-runtime.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "plugin.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "dsh-compat.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-activity-wire.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-image.js"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-image-input.js"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-tools.js"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-usage.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-adapter.js"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-import.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-history-sync.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-import-contract.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-request-authority.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-import-route.js"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-sync-contract.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-sync-route.js"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-link-store.js"
+    },
+    {
+      "face": "host-plugin",
+      "path": "dsh-import-target.js"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-status-route.js"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-relay-quota.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-relay-control.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-relay-control-route.js"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-cli-settings.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-cli-settings-route.js"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-relay-auth.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-relay-auth-route.js"
+    },
+    {
+      "face": "host-plugin",
+      "path": "codex-optional-services.mjs"
+    },
+    {
+      "face": "host-plugin",
+      "path": "dsh-plugin.js"
+    },
+    {
+      "face": "host-plugin",
+      "path": "host-plugin.js"
+    },
+    {
+      "face": "client",
+      "path": "advanced-debug-preference.mjs"
+    },
+    {
+      "face": "client",
+      "path": "dsh-client-compat.mjs"
+    },
+    {
+      "face": "client",
+      "path": "model-selection.mjs"
+    },
+    {
+      "face": "client",
+      "path": "src/client/codex-status-client.mjs"
+    },
+    {
+      "face": "client",
+      "path": "src/client/CodexStatus.tsx"
+    },
+    {
+      "face": "client",
+      "path": "src/client/AdvancedDebug.tsx"
+    },
+    {
+      "face": "client",
+      "path": "codex-activity-wire.mjs"
+    },
+    {
+      "face": "client",
+      "path": "codex-activity-labels.mjs"
+    },
+    {
+      "face": "client",
+      "path": "src/client/process-presence.ts"
+    },
+    {
+      "face": "client",
+      "path": "src/client/compatible-chat.ts"
+    },
+    {
+      "face": "client",
+      "path": "src/client/codex-process.ts"
+    },
+    {
+      "face": "client",
+      "path": "src/client/CodexActivityView.tsx"
+    },
+    {
+      "face": "client",
+      "path": "src/client/process-files.ts"
+    },
+    {
+      "face": "client",
+      "path": "src/client/CodexProcessView.tsx"
+    },
+    {
+      "face": "client",
+      "path": "src/client/compatible-runtime.ts"
+    },
+    {
+      "face": "client",
+      "path": "src/client/process-presentation.tsx"
+    },
+    {
+      "face": "client",
+      "path": "src/client/codex-activity.ts"
+    },
+    {
+      "face": "client",
+      "path": "src/client/locales.ts"
+    },
+    {
+      "face": "client",
+      "path": "codex-import-contract.mjs"
+    },
+    {
+      "face": "client",
+      "path": "src/client/workspace-import-client.mjs"
+    },
+    {
+      "face": "client",
+      "path": "src/client/workspace-import-ui-policy.mjs"
+    },
+    {
+      "face": "client",
+      "path": "src/client/WorkspaceImportAction.tsx"
+    },
+    {
+      "face": "client",
+      "path": "codex-sync-contract.mjs"
+    },
+    {
+      "face": "client",
+      "path": "src/client/session-open-sync.mjs"
+    },
+    {
+      "face": "client",
+      "path": "src/client/CodexRelayLogin.tsx"
+    },
+    {
+      "face": "client",
+      "path": "src/client/CodexAccountProfiles.tsx"
+    },
+    {
+      "face": "client",
+      "path": "src/client/CodexCard.tsx"
+    },
+    {
+      "face": "client",
+      "path": "src/client/connect/OpenAICodexFastModeToggle.tsx"
+    },
+    {
+      "face": "client",
+      "path": "src/client/connect/OpenAICodexQuotaIndicator.tsx"
+    },
+    {
+      "face": "client",
+      "path": "src/client/CodexContextPortal.tsx"
+    },
+    {
+      "face": "client",
+      "path": "src/client/DshCodexContextMeter.tsx"
+    },
+    {
+      "face": "client",
+      "path": "src/client/CodexRelayControls.tsx"
+    },
+    {
+      "face": "client",
+      "path": "src/client/codex-card-controller.ts"
+    },
+    {
+      "face": "client",
+      "path": "src/client/index.ts"
+    }
+  ],
+  "baselineHashes": {
+    "lib/host-plugin.js": "f3db4a957733bc84498e34f25801d6b3d713632b1b9c73d5f2d3c95cb84e47f4",
+    "lib/client.js": "dcaa3673758fa381d8af6946d658d0bca31626bbcee17782e44463aab463d5a6",
+    "lib/host-plugin.js.map": "6b76724b694ab13a8d584b8b289f142fa46a5fb9bed118fe1699b328e1fe0de7",
+    "lib/client.js.map": "a8d628608e043af63d0db6538cc56e5e6c9ecc948afeed5204efbc0e7d92eb22",
+    "package.json": "486b03ca9fc30e6a5e64104215fe38bf961ec12badcd4f1e731b2e1d0cf29639"
+  },
+  "limitations": [
+    "Source maps omit original build tooling, CSS source and tests. These must be reconstructed and independently tested.",
+    "Installed host bundle contains previous local retry patches; source-map source does not. Port only after full runtime and producer tests."
+  ]
+}

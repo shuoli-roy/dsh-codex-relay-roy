@@ -1,0 +1,28 @@
+Vendored from relay-dsh-plugin-session-import 0.2.3
+Copyright (c) 2026 Boboyang. Licensed under the MIT License (see LICENSE).
+Upstream: https://github.com/yangbobo2021/relay-dsh-plugin-session-import
+Published artifact: https://registry.npmjs.org/relay-dsh-plugin-session-import/-/relay-dsh-plugin-session-import-0.2.3.tgz
+
+This isolated Desktop compatibility fork changes only the client download icon
+identifier from IconDownloadOutline16 to IconDownloadOutlineRegular, which is
+the actual DSH Desktop 0.2 primitive export. The module ID, public provider slot
+and contracts, provider-neutral menu behavior, exact registration disposal,
+locale strings, CSS and empty Host implementation remain upstream-owned.
+
+Source files are reconstructed from the published source map. Generated and
+original source-map columns are rebased for the longer icon identifier; source
+content and mapped symbol names agree with the patched artifact. Contract
+source and CSS are reconstructed from published declarations/emitted CSS, while
+those runtime/declaration files remain byte-for-byte unchanged. The provenance
+file records SHA-256 hashes before and after the minimal compatibility patch.
+The reproducible patch tool validates the upstream package/version and icon
+occurrence before writing. Its source-map codec is a build-time-only dependency
+available from the containing project's development graph, never a runtime
+requirement of this embedded package.
+
+The fork has version 0.2.3-desktop.1 and is embedded in the main tarball, not
+published or requested from the registry. Its relative Loader entry prevents a
+profile-hoisted old package from substituting the unchanged 0.2.3 client. If
+another active Loader source attempts to supply the same module ID from a
+different package directory, DSH's official duplicate-source diagnostic fails
+rather than silently preferring either copy; users must retain one neutral hub.

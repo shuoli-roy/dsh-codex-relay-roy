@@ -1,0 +1,310 @@
+{
+  "provenance": "Actual Luna official-helper timing and compact-record type/timestamp/member-count metadata only; original bodies omitted; tests reconstruct dummy nonempty markers",
+  "timings": [
+    {
+      "eventSeq": 49,
+      "turn": 1,
+      "step": 1,
+      "provider": "relay-codex",
+      "model": "gpt-6-luna",
+      "firstTokenTime": 1792150774708,
+      "completionTime": 1792150803442,
+      "outputTokens": 1982,
+      "reasoningTokens": 659,
+      "observedDurationMs": 28734,
+      "tokensPerSecond": 68.97751792301803,
+      "records": [
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150774708
+        },
+        {
+          "type": "reasoning-chunks",
+          "time0": 1792150774708,
+          "memberCount": 1
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150774719
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150774722
+        },
+        {
+          "type": "text-chunks",
+          "time0": 1792150774722,
+          "memberCount": 18
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150774750
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150777882
+        },
+        {
+          "type": "reasoning-chunks",
+          "time0": 1792150777882,
+          "memberCount": 1
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150777894
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150781554
+        },
+        {
+          "type": "reasoning-chunks",
+          "time0": 1792150781554,
+          "memberCount": 1
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150781582
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150785625
+        },
+        {
+          "type": "reasoning-chunks",
+          "time0": 1792150785625,
+          "memberCount": 2
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150786638
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150786642
+        },
+        {
+          "type": "text-chunks",
+          "time0": 1792150786642,
+          "memberCount": 68
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150786694
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150792067
+        },
+        {
+          "type": "reasoning-chunks",
+          "time0": 1792150792067,
+          "memberCount": 1
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150792089
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150796202
+        },
+        {
+          "type": "reasoning-chunks",
+          "time0": 1792150796202,
+          "memberCount": 1
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150796206
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150796211
+        },
+        {
+          "type": "text-chunks",
+          "time0": 1792150796211,
+          "memberCount": 55
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150796260
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150801208
+        },
+        {
+          "type": "reasoning-chunks",
+          "time0": 1792150801208,
+          "memberCount": 2
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150802973
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150802976
+        },
+        {
+          "type": "text-chunks",
+          "time0": 1792150802976,
+          "memberCount": 169
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150803418
+        },
+        {
+          "type": "chunk",
+          "chunkType": "usage",
+          "time": 1792150803440
+        },
+        {
+          "type": "chunk",
+          "chunkType": "finish",
+          "time": 1792150803440
+        }
+      ]
+    },
+    {
+      "eventSeq": 66,
+      "turn": 2,
+      "step": 1,
+      "provider": "relay-codex",
+      "model": "gpt-6-luna",
+      "firstTokenTime": 1792150848365,
+      "completionTime": 1792150885929,
+      "outputTokens": 1237,
+      "reasoningTokens": 312,
+      "observedDurationMs": 37564,
+      "tokensPerSecond": 32.93046533915451,
+      "records": [
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150848365
+        },
+        {
+          "type": "reasoning-chunks",
+          "time0": 1792150848365,
+          "memberCount": 1
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150848371
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150848375
+        },
+        {
+          "type": "text-chunks",
+          "time0": 1792150848375,
+          "memberCount": 74
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150848423
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150857616
+        },
+        {
+          "type": "reasoning-chunks",
+          "time0": 1792150857616,
+          "memberCount": 1
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150858644
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150875392
+        },
+        {
+          "type": "reasoning-chunks",
+          "time0": 1792150875392,
+          "memberCount": 1
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150875407
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150875410
+        },
+        {
+          "type": "text-chunks",
+          "time0": 1792150875410,
+          "memberCount": 73
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150875597
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-start",
+          "time": 1792150884621
+        },
+        {
+          "type": "text-chunks",
+          "time0": 1792150884621,
+          "memberCount": 162
+        },
+        {
+          "type": "chunk",
+          "chunkType": "block-end",
+          "time": 1792150885909
+        },
+        {
+          "type": "chunk",
+          "chunkType": "usage",
+          "time": 1792150885928
+        },
+        {
+          "type": "chunk",
+          "chunkType": "finish",
+          "time": 1792150885928
+        }
+      ]
+    }
+  ]
+}

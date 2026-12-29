@@ -1,0 +1,22 @@
+{
+  "account": "fsFOfq_account",
+  "accountActions": "fsFOfq_accountActions",
+  "accountActive": "fsFOfq_accountActive",
+  "accountHeader": "fsFOfq_accountHeader",
+  "accountSummary": "fsFOfq_accountSummary",
+  "code": "fsFOfq_code",
+  "confirmation": "fsFOfq_confirmation",
+  "confirmationTitle": "fsFOfq_confirmationTitle",
+  "content": "fsFOfq_content",
+  "danger": "fsFOfq_danger",
+  "error": "fsFOfq_error",
+  "errorRow": "fsFOfq_errorRow",
+  "hint": "fsFOfq_hint",
+  "link": "fsFOfq_link",
+  "notice": "fsFOfq_notice",
+  "primary": "fsFOfq_primary",
+  "secondary": "fsFOfq_secondary",
+  "section": "fsFOfq_section",
+  "statusDot": "fsFOfq_statusDot",
+  "title": "fsFOfq_title"
+}

@@ -1,0 +1,23 @@
+{
+  "accentValue": "MJ4r_a_accentValue",
+  "body": "MJ4r_a_body",
+  "candidateBody": "MJ4r_a_candidateBody",
+  "candidateHeading": "MJ4r_a_candidateHeading",
+  "candidates": "MJ4r_a_candidates",
+  "dangerValue": "MJ4r_a_dangerValue",
+  "dialog": "MJ4r_a_dialog",
+  "error": "MJ4r_a_error",
+  "failures": "MJ4r_a_failures",
+  "message": "MJ4r_a_message",
+  "metric": "MJ4r_a_metric",
+  "metrics": "MJ4r_a_metrics",
+  "partial": "MJ4r_a_partial",
+  "progress": "MJ4r_a_progress",
+  "progressCopy": "MJ4r_a_progressCopy",
+  "selectionToolbar": "MJ4r_a_selectionToolbar",
+  "success": "MJ4r_a_success",
+  "summary": "MJ4r_a_summary",
+  "workspace": "MJ4r_a_workspace",
+  "workspaceChoice": "MJ4r_a_workspaceChoice",
+  "workspacePath": "MJ4r_a_workspacePath"
+}

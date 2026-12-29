@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH-Codex Relay",
+    "description": "Run the native Linux Codex CLI in WSL from DeepSeek Harness. Open Settings → DSH-Codex Relay, or Settings → Plugin settings → DSH-Codex Relay with UI Enhancement enabled. Manage accounts, models, network and runtime settings. Use Session import to select workspace threads and Tasks below the composer to follow progress or review changes. The optional OpenAI API profile stores its key locally in Codex’s private auth.json and is billed separately from ChatGPT. In Connection, Check updates reads official release metadata. Upgrading a supported npm or standalone installation requires separate confirmation while Relay is idle. Installation does not sign you in or change the default model. Disabling Relay leaves account files and history intact."
+  }
+}

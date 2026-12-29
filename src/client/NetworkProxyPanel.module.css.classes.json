@@ -1,0 +1,9 @@
+{
+  "section": "roy_network_section",
+  "summary": "roy_network_summary",
+  "actions": "roy_network_actions",
+  "secondary": "roy_network_secondary",
+  "results": "roy_network_results",
+  "result": "roy_network_result",
+  "resultText": "roy_network_resultText"
+}
