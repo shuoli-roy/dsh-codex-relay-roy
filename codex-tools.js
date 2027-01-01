@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { approvalPreview, askCodexQuestions, askMcpForm } from './turn-interactions.mjs';
+import { codexRequestError } from './session-runtime.mjs';
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -79,92 +80,124 @@ export function codexDshToolBindings(dshTools = []) {
 }
 
 export async function handleCodexServerRequest(ctx, { adapter, runtime, request }) {
-  const threadId = request.params?.threadId ?? request.params?.conversationId;
-  const sessionId = threadId ? adapter.dshSessionForInteractionThread(threadId) : null;
-  const agent = sessionId ? ctx.agents.get(sessionId) : null;
-  if (!agent) {
-    runtime.rejectRequest(request.id, new Error("Codex request has no owning live DSH Session"));
-    return;
-  }
-
+  const claim = runtime.claimRequest?.(request);
+  if (runtime.claimRequest && !claim) return; // duplicate or already withdrawn
+  const fence = claim?.signal;
+  let signal;
   try {
+    const threadId = request.params?.threadId ?? request.params?.conversationId;
+    const sessionId = threadId ? adapter.dshSessionForInteractionThread(threadId) : null;
+    const agent = sessionId ? ctx.agents.get(sessionId) : null;
+    if (!agent) throw codexRequestError('NO_OWNER');
+    const turnSignal = adapter.signalForInteractionThread?.(threadId);
+    if (!turnSignal) throw codexRequestError('STALE');
+    signal = AbortSignal.any([turnSignal, fence, claim?.sourceSignal ?? request.signal].filter(Boolean));
+    let ownership;
+    try { ownership = adapter.captureRequestOwnership(request); }
+    catch { throw codexRequestError('STALE'); }
+    const rootId = ownership.rootThreadId ?? threadId;
+    const rootTurnId = adapter.mediaTurns?.get(rootId)?.context?.turnId;
+    claim?.bindRoot(rootId, rootTurnId);
+    // A native child uses its own turn id but the root's live DSH agent and
+    // signal. Never compare the child's turn id with its parent's turn id.
+    const check = () => {
+      if (signal.aborted) throw codexRequestError('ASK_ABORTED');
+      const current = adapter.mediaTurns?.get(threadId)?.context?.turnId;
+      if (turnSignal !== adapter.signalForInteractionThread(threadId)
+        || (ownership.sessionId && ownership.sessionId !== sessionId)
+        || (ownership.threadId && ownership.threadId !== threadId)
+        || (rootTurnId && rootTurnId !== adapter.mediaTurns?.get(rootId)?.context?.turnId)
+        || agent !== ctx.agents.get(sessionId) || (adapter.agents && adapter.agents.get(sessionId) !== agent)
+        || (current && request.params?.turnId && current !== request.params.turnId)) {
+        throw codexRequestError('STALE');
+      }
+      try { adapter.assertRequestOwnership(ownership, request); }
+      catch { throw codexRequestError('STALE'); }
+    };
+    check();
     if (request.method === "item/tool/call" || request.method === "item/dynamicTool/call") {
-      await handleDynamicTool(runtime, request, adapter, agent, sessionId);
+      await handleDynamicTool(runtime, request, adapter, agent, sessionId, { ownership, signal, fence, check });
       return;
     }
-    // A server request may outlive a chat or be resolved independently. Never
-    // delegate a new decision to a detached, idle or replaced root.
-    const checkLive=()=>{
-      const signal=adapter.signalForInteractionThread?.(threadId);
-      if (!signal || signal.aborted || agent!==ctx.agents.get(sessionId) || adapter.agents && adapter.agents.get(sessionId)!==agent)throw Error('Interaction expired');
-      const current=adapter.mediaTurns?.get(threadId)?.context?.turnId;
-      if(current && request.params?.turnId && current!==request.params.turnId)throw Error('Turn changed');
-    };
-    checkLive();
     if (isApproval(request.method)) {
-      const ownership = adapter.captureRequestOwnership(request);
-      const signal = adapter.signalForInteractionThread?.(threadId) ?? request.signal;
-      signal?.throwIfAborted();
       const offers=request.params?.availableDecisions;
       if (Array.isArray(offers) && !offers.includes('accept')) {
-        await runtime.resolveRequest(request.id,{action:offers.includes('decline')?'decline':'cancel'});
+        await runtime.resolveRequest(request.id,{action:offers.includes('decline')?'decline':'cancel'}, fence);
         return;
       }
-      const outcome = await ctx.approval.request({
+      const outcome = await waitForProvider(signal, () => ctx.approval.request({
         agent,
         toolName: approvalToolName(request),
         reason: approvalPreview(request,runtime),
-        ...(signal ? { signal } : {}),
-      });
-      signal?.throwIfAborted();
-      checkLive();adapter.assertRequestOwnership(ownership, request);
+        signal,
+      }));
+      check();
       await runtime.resolveRequest(request.id, {
         action: outcome === 'allowed-once' ? 'accept' : outcome==='cancelled' && (!offers || offers.includes?.('cancel')) ? 'cancel' : 'decline',
-      });
+      }, fence);
       return;
     }
     if (request.method === 'item/tool/requestUserInput' || request.method==='mcpServer/elicitation/request') {
-      const ownership = adapter.captureRequestOwnership(request);
-      const signal = adapter.signalForInteractionThread?.(threadId) ?? request.signal;
-      const check=()=>{signal?.throwIfAborted();checkLive();adapter.assertRequestOwnership(ownership,request);};
       const ask=async questions=>{
         check();
-        const reply=await ctx.userQuestions.ask({agent,questions,...(signal?{signal}:{})});
+        const reply = await waitForProvider(signal, () => adapter.askRelayQuestions
+          ? adapter.askRelayQuestions({agent,sessionId,threadId,request,questions,signal})
+          : ctx.userQuestions.ask({agent,questions,signal}));
         check();return reply;
       };
       const response=request.method==='item/tool/requestUserInput'
         ? {answers:await askCodexQuestions(request.params?.questions,ask)} : await askMcpForm(request.params,ask);
       check();
-      await runtime.resolveRequest(request.id,response);
+      await runtime.resolveRequest(request.id,response,fence);
       return;
     }
-    runtime.rejectRequest(request.id, new Error(`Unsupported Codex interaction ${request.method}`));
+    throw codexRequestError('UNSUPPORTED');
   } catch (error) {
-    runtime.rejectRequest(request.id, new Error('Codex interaction was cancelled, expired or unsupported.'));
+    if (fence?.aborted) return; // withdrawn, disposed, or already answered
+    const failure = codexRequestError(signal?.aborted ? 'ASK_ABORTED' : error?.code);
+    runtime.rejectRequest(request.id, failure, fence);
   }
 }
 
-async function handleDynamicTool(runtime, request, adapter, agent, sessionId) {
+// Release the RPC even if a provider ignores cancellation or completes late.
+// The signal never enters the serialized request or the public pending list.
+async function waitForProvider(signal, start) {
+  if (signal.aborted) throw codexRequestError('ASK_ABORTED');
+  const abort = Promise.withResolvers();
+  const cancel = () => abort.resolve();
+  signal.addEventListener('abort', cancel, { once: true });
+  try {
+    const value = await Promise.race([start(), abort.promise]);
+    if (signal.aborted) throw codexRequestError('ASK_ABORTED');
+    return value;
+  } catch (error) {
+    if (signal.aborted || error?.code === 'ASK_ABORTED') throw codexRequestError('ASK_ABORTED');
+    if (error?.code === 'ASK_CANCELLED') throw codexRequestError('ASK_CANCELLED');
+    if (['CALLER_NOT_LIVE','DELEGATED_CALLER'].includes(error?.code)) throw codexRequestError('STALE');
+    throw codexRequestError('PROVIDER_ERROR');
+  } finally {
+    signal.removeEventListener('abort', cancel);
+  }
+}
+
+async function handleDynamicTool(runtime, request, adapter, agent, sessionId, { ownership, signal, fence, check }) {
+  const respond = (success, text) => runtime.respondDynamicTool(request.id, success, text, fence);
   const { namespace, name: tool } = requestedTool(request.params);
   if ((namespace === "codex_app" || !namespace) && tool === "load_workspace_dependencies") {
     const result = workspaceDependenciesResult();
-    runtime.respondDynamicTool(request.id, result.success, result.text);
+    respond(result.success, result.text);
     return;
   }
   if (namespace === "codex_app") {
-    runtime.respondDynamicTool(request.id, false, `Unsupported Codex app tool ${tool}.`);
+    respond(false, `Unsupported Codex app tool ${tool}.`);
     return;
   }
   if (namespace === "dsh") {
     const originalTool = adapter.dshToolName(sessionId, tool);
     if (!originalTool) {
-      runtime.respondDynamicTool(request.id, false, `DSH tool ${tool} is not available for this DSH turn.`);
+      respond(false, `DSH tool ${tool} is not available for this DSH turn.`);
       return;
     }
-    const ownership = adapter.captureRequestOwnership(request);
-    const signal = adapter.signalForInteractionThread(request.params?.threadId)
-      ?? request.signal ?? new AbortController().signal;
-    signal.throwIfAborted();
     // DSH 0.4 `ctx.tools.execute` runs a tool batch only; the removed
     // single-call form and `setExecutor` probe are gone. Never retry an
     // execution to detect an API version: the original call may have side effects.
@@ -173,18 +206,17 @@ async function handleDynamicTool(runtime, request, adapter, agent, sessionId) {
     const service = agent.ctx.tools;
     const callId = `codex:${request.id}`;
     const args = requestedArguments(request.params);
-    const outcome = await service.execute({
+    const outcome = await waitForProvider(signal, () => service.execute({
       calls: [{ type:'tool-call', id:callId, name:originalTool, arguments:JSON.stringify(args) }], agent, signal,
-    });
+    }));
     const result = outcome?.results?.find(item=>item.callId===callId)?.result;
     if (!result) throw Error('No matching tool result');
-    signal.throwIfAborted();
-    adapter.assertRequestOwnership(ownership, request);
+    check();
     adapter.captureToolImages?.(ownership.rootThreadId ?? request.params?.threadId,sessionId,result);
-    runtime.respondDynamicTool(request.id, !result.isError, toolResultText(result));
+    respond(!result.isError, toolResultText(result));
     return;
   }
-  runtime.respondDynamicTool(request.id, false, `Unknown Codex app tool ${tool}.`);
+  respond(false, `Unknown Codex app tool ${tool}.`);
 }
 
 function requestedArguments(params = {}) {
@@ -285,5 +317,3 @@ function approvalToolName(request) {
   if (request.method.includes("permissions")) return "Codex permissions";
   return "Codex command";
 }
-
-

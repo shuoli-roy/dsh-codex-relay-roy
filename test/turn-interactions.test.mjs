@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {CodexSessionRuntime} from '../session-runtime.mjs';
 import {handleCodexServerRequest} from '../codex-tools.js';
+import {askCodexQuestions,askMcpForm} from '../turn-interactions.mjs';
 
 async function run(method,params={},options={}) {
   const client=new EventEmitter();const replies=[],rejected=[],asks=[],approvals=[];
@@ -46,6 +47,84 @@ test('native questions retain all choices and batches; skipped empty answers sta
   assert.deepEqual(f.asks.map(x=>x.length),[3,2]);assert.equal(f.asks[1][0].options.length,4);
   assert.deepEqual(f.result.answers.q1.answers,[]);assert.deepEqual(f.result.answers.q3.answers,['d']);assert.deepEqual(f.result.answers.q4.answers,['optional']);
   questions[4].isSecret=true;const g=await run('item/tool/requestUserInput',{questions});assert.equal(g.asks.length,0);assert.equal(g.replies.length,0);
+});
+
+test('DSH rc.2 stripped recommendations resolve to the offered Codex labels, exact labels win',async()=>{
+  const questions=[
+    {id:'en',question:'Mode?',options:[{label:'Fast (Recommended)',description:'Less time'},'Manual']},
+    {id:'zh',question:'版本？',options:['稳定版（推荐）','测试版']},
+    {id:'exact',question:'Mode?',options:['Fast (Recommended)','Fast'],multiSelect:true},
+    {id:'other',question:'Which?',options:['One （RECOMMENDED）  ','Two(推荐)'],multiSelect:true},
+  ];
+  const selected={en:['Fast'],zh:['稳定版'],exact:['Fast','Fast (Recommended)'],other:['Two','One']};
+  const f=await run('item/tool/requestUserInput',{questions},{choose:q=>selected[q.id]});
+  assert.deepEqual(f.asks.map(batch=>batch.length),[3,1]);
+  assert.deepEqual(f.asks[0][0].options[0],questions[0].options[0]);
+  assert.deepEqual(f.result,{answers:{
+    en:{answers:['Fast (Recommended)']},zh:{answers:['稳定版（推荐）']},
+    exact:{answers:selected.exact},other:{answers:['Two(推荐)','One （RECOMMENDED）  ']},
+  }});
+});
+
+test('skip never takes a default, custom stays literal, and async detail is bounded',async()=>{
+  const input=[
+    {id:'skip',question:'Skip?',options:['Yes (Recommended)'],detail:'Info\x00\u202e\n'+'x'.repeat(5000)},
+    {id:'text',question:'Other?',options:null},
+    {id:'both',question:'Many?',multiSelect:true,options:['Yes (Recommended)']},
+    {id:'custom',question:'Other?',options:['Yes (Recommended)']},
+  ];
+  const result=await askCodexQuestions(input,async batch=>{
+    if(batch[0].id==='custom')return {answers:[{id:'custom',selected:[],custom:'Yes'}]};
+    assert.equal(batch[0].detail,'Info\n'+'x'.repeat(4091));
+    assert.ok(!('detail' in batch[1]));
+    return {answers:[{id:'both',selected:['Yes'],custom:'Extra'},
+      {id:'text',selected:[],custom:'Some text'}, {id:'skip',selected:[],custom:'  '}]};
+  });
+  assert.deepEqual(result,{skip:[],text:['Some text'],both:['Yes (Recommended)','Extra'],custom:['Yes']});
+});
+
+test('invalid selections, ambiguous aliases, and missing or mismatched answers fail closed',async()=>{
+  const q={id:'q',question:'Pick?',options:['Same (Recommended)','Same（推荐）','Another (Recommended)']};
+  const answer=(selected,custom)=>({id:'q',selected,custom});
+  for(const a of [answer(['Same']),answer(['another']),answer([' Another']),answer(['Other']),
+    answer(['Another'],'also'),answer([1]),answer('Another'),answer([],42),null,{id:'wrong',selected:[]}]){
+    await assert.rejects(askCodexQuestions([q],async()=>({answers:[a]})),/Unsupported/);
+  }
+  const multi={...q,multiSelect:true};
+  await assert.rejects(askCodexQuestions([multi],async()=>({answers:[answer(['Another','Another (Recommended)'])]})),/Unsupported/);
+  const input=[q,{...q,id:'q2'}];
+  for(const reply of [undefined,{},'yes',{answers:[]},{answers:[answer([]),answer([])]}]){
+    await assert.rejects(askCodexQuestions(input,async()=>reply),/Unsupported/);
+  }
+  assert.deepEqual(await askCodexQuestions([q],async()=>({answers:[answer(['Same（推荐）'])]})),{q:['Same（推荐）']});
+});
+
+test('malformed IDs and secret questions reject before the first of multiple batches',async()=>{
+  const input=['q1','q2','q3'].map(id=>({id,question:'Question'}));
+  let asked=0;
+  for(const id of ['q1',null,1,'',' ','\tq','id\nq','a\x00b','q\u202e','x'.repeat(161),'__proto__','constructor','prototype','secret']){
+    await assert.rejects(askCodexQuestions([...input,{id,question:'Last?',isSecret:id==='secret'}],async()=>{asked++;}),/Unsupported/);
+  }
+  assert.equal(asked,0);
+});
+
+test('later provider cancellation propagates unchanged and stops remaining batches',async()=>{
+  const input=Array.from({length:7},(_,i)=>({id:`q${i}`,question:'Q?'}));
+  for(const code of ['ASK_CANCELLED','ASK_ABORTED','NO_PROVIDER']){
+    const failure=Object.assign(Error(code),{code});let calls=0;
+    await assert.rejects(askCodexQuestions(input,async batch=>{
+      if(++calls===2)throw failure;
+      return {answers:batch.map(({id})=>({id,selected:[],custom:'first'}))};
+    }),error=>error===failure);
+    assert.equal(calls,2);
+  }
+});
+
+test('MCP enums still require exact labels, not shortened recommendation aliases',async()=>{
+  const form={mode:'form',serverName:'mock',message:'Mode?',requestedSchema:{type:'object',properties:{mode:{type:'string',enum:['Fast (Recommended)']}}}};
+  let asks=0;
+  const result=await askMcpForm(form,async()=>{asks++;return {answers:[{id:'mode',selected:['Fast']}]};});
+  assert.equal(asks,1);assert.deepEqual(result,{action:'cancel'});
 });
 
 test('MCP simple typed form requires independent explicit send; URL, credential, invalid and skipped answers cannot grant',async()=>{

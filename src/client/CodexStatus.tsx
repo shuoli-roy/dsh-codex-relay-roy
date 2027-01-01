@@ -13,8 +13,9 @@ type CodexStatusBadgeProps = PropsRuntime<'conversation.session.header.actions'>
   & InjectFace<EmptyInjected>
 
 export function useCodexStatus(sessionId?: string, enabled = true): CodexConnectionStatus | null {
-  const [status, setStatus] = useState<CodexConnectionStatus | null>(null)
+  const [snapshot, setSnapshot] = useState<{ owner?: string; status: CodexConnectionStatus } | null>(null)
   useEffect(() => {
+    const setStatus = (status: CodexConnectionStatus | null) => setSnapshot(status ? { owner: sessionId, status } : null)
     if (!enabled) {
       setStatus(null)
       return
@@ -42,13 +43,21 @@ export function useCodexStatus(sessionId?: string, enabled = true): CodexConnect
       window.removeEventListener('focus', refresh)
     }
   }, [sessionId, enabled])
-  return status
+  return enabled && snapshot?.owner === sessionId ? snapshot?.status ?? null : null
 }
 
 export function CodexStatusBadge({ sessionId, useSessions, t }: CodexStatusBadgeProps): ReactNode {
   const preset = useSessions((state: SessionListState) => sessionPreset(state.byId[sessionId]))
   const status = useCodexStatus(String(sessionId), preset === 'relay-codex')
-  if (preset !== 'relay-codex' || status === null || status.state === 'connected') return null
+  if (preset !== 'relay-codex' || status === null) return null
+  if (status.state === 'connected') {
+    const issue = 'questionIssue' in status ? status.questionIssue : undefined
+    const key = issue === 'unconfirmed' ? 'questionDeliveryUnknown' : issue === 'expired' ? 'questionExpired'
+      : issue === 'unavailable' ? 'questionUnavailable' : null
+    return key ? <span role="status" title={t(key)} className={`${css.statusBadge} ${css.statusError}`}>
+      <LegacyStyles name="AdvancedDebug" />{t(key)}
+    </span> : null
+  }
   return (
     <span
       className={`${css.statusBadge} ${status.state === 'rebind-required' ? css.statusRebind : css.statusError}`}

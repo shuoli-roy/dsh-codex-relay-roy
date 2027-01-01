@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DSH-Codex Relay",
-    "description": "在 DeepSeek Harness 中使用 WSL 里的原生 Linux Codex CLI。打开“设置 → DSH-Codex Relay”；启用 UI Enhancement 后，入口为“设置 → 插件设置 → DSH-Codex Relay”。可管理账户、模型、网络和运行时，在“会话导入”中选择工作区里的 Codex 会话，或从输入框下方的“任务”查看进度和文件改动。可选的 OpenAI API 配置与 ChatGPT 订阅分开计费，密钥由 Codex 保存在本地专用目录的 auth.json 中。“连接 → 检查更新”会读取官方版本信息；支持的 npm 或独立版 CLI 须在 Relay 空闲时另行确认升级。安装插件不会自动登录或更改默认模型，停用后保留账户文件和会话历史。"
+    "description": "在 DeepSeek Harness 中使用 WSL 的原生 Linux Codex CLI。打开“设置 → DSH-Codex Relay”；启用 UI Enhancement 后，从“设置 → 插件设置 → DSH-Codex Relay”进入。可管理账户、模型、网络和运行时，在“会话导入”选择工作区里的 Codex 会话。结构化问题通过输入框旁的原生卡片回答。异步回答在原回合结束后提交时会作为新消息继续，可能使用额度；关闭卡片不代表授权。可选的 OpenAI API 配置与 ChatGPT 订阅分开计费，密钥由 Codex 保存在本地专用目录的 auth.json 中。“连接 → 检查更新”会读取官方版本信息，升级须另行确认。停用插件后保留账户文件和会话历史。"
   }
 }

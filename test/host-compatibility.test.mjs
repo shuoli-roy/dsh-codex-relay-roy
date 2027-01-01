@@ -11,7 +11,7 @@ import { detachedSession } from './helpers/session-data-fixture.mjs';
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const hostRange = '^0.4.0-rc.1';
 test('Relay takes host core from optional host peers, never runtime dependencies', () => {
-  assert.equal(pkg.version, '0.3.0-roy.38');
+  assert.equal(pkg.version, '0.3.0-roy.40');
   assert.equal(pkg.engines.dsh, hostRange);
   assert.equal(pkg.engines.node, '^24.22.3 || >=26.13.1');
   for (const name of ['dsh-llm', 'dsh-session', 'dsh-session-store', 'dsh-scope', 'dsh-typert-protocol']) {

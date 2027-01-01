@@ -1,10 +1,11 @@
 import { EventEmitter } from "node:events";
+import { isDeepStrictEqual } from "node:util";
 import { apiNativeRow, assertApiEffort } from './codex-api-catalog.mjs';
 import { refreshApiCatalog, refreshNativeCatalog, sameCatalogAccount } from "./codex-catalog-refresh.mjs";
 import { observeNativeTurnThroughput } from "./codex-turn-throughput.mjs";
 import { observeCodexTokenUsage, observeCodexCompaction, settleCodexContextTurn } from "./codex-context-sample.mjs";
 import { CODEX_EXECUTION_GUIDANCE } from "./execution-guidance.mjs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { realpath } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve, posix } from "node:path";
@@ -24,6 +25,18 @@ function modelCatalogError(reason, statusCode) {
 
 const RELAY_THREAD_SOURCE = "relay.codex";
 const DEFAULT_MULTI_AGENT_MODE = "explicitRequestOnly";
+const requestFailures = new Map([
+  ['ASK_CANCELLED', 'Codex question cancelled by user.'],
+  ['ASK_ABORTED', 'Codex interaction aborted.'],
+  ['STALE', 'Codex interaction expired.'],
+  ['NO_OWNER', 'Codex request has no owning live DSH Session.'],
+  ['PROVIDER_ERROR', 'Codex interaction provider failed.'],
+  ['CONFLICT', 'Conflicting Codex request identifier.'],
+]);
+
+export function codexRequestError(code) {
+  return Object.assign(new Error(requestFailures.get(code) ?? 'Unsupported or invalid Codex interaction.'), { code });
+}
 const IMPORT_THREAD_SOURCE_KINDS = Object.freeze([
   "cli", "vscode", "exec", "appServer", "unknown",
 ]);
@@ -49,6 +62,12 @@ export class CodexSessionRuntime extends EventEmitter {
     this.sessions = new Map();
     this.appliedThreadSettings = new Map();
     this.pendingRequests = new Map();
+    // Both the wire object and its delivery copy identify this one occurrence,
+    // not a future request that happens to reuse the same JSON-RPC id.
+    this.requestLifetimes = new WeakMap();
+    this.settledRequests = new Map();
+    this.finishedRequestTurns = new Set();
+    this.acceptingRequests = true;
     this.codeModeCalls = new Map();
     this.turnBackgroundBaselines = new Map();
     this.interruptedTurns = new Map();
@@ -69,6 +88,7 @@ export class CodexSessionRuntime extends EventEmitter {
     this.client.on("serverRequest", (message) => this.handleServerRequest(message));
     this.client.on("diagnostic", (message) => this.addDiagnostic(message));
     this.client.on("exit", (details) => {
+      this.stopRequests();
       this.addDiagnostic(`Codex App Server exited: ${JSON.stringify(details)}`);
       if (!this.closed) {
         const error = new Error("Codex App Server exited before DSH disconnected.");
@@ -554,6 +574,7 @@ export class CodexSessionRuntime extends EventEmitter {
 
   async interruptTurn(threadId, turnId) {
     const session = this.requireSession(threadId);
+    this.withdrawThreadRequests(threadId, turnId);
     // Native code mode can publish item/started AFTER turn/completed. Keep a
     // turn-scoped cancellation marker so late launches remain owned and stopped.
     const interruptionKey = JSON.stringify([threadId, turnId]);
@@ -687,14 +708,14 @@ export class CodexSessionRuntime extends EventEmitter {
 
   async releaseSession(threadId) {
     if (!threadId) return;
+    this.withdrawThreadRequests(threadId);
     await this.client.request("thread/unsubscribe", { threadId }).catch((error) => {
       this.addDiagnostic(`thread/unsubscribe failed for ${threadId}: ${error.message}`);
     });
     this.sessions.delete(threadId);
     this.appliedThreadSettings.delete(threadId);
-    for (const [requestId, request] of this.pendingRequests) {
-      if (request.params?.threadId === threadId) this.pendingRequests.delete(requestId);
-    }
+    // Also retire any requests that arrived while unsubscribe was in flight.
+    this.withdrawThreadRequests(threadId);
     if (this.selectedSessionId === threadId) this.selectedSessionId = null;
     this.emitChange();
   }
@@ -733,35 +754,109 @@ export class CodexSessionRuntime extends EventEmitter {
     return session ? publicSession(session) : null;
   }
 
-  async resolveRequest(requestId, { action, answers = {} } = {}) {
+  claimRequest(request) {
+    const life = this.requestLifetimes.get(request);
+    if (!life || life.claimed || life.controller.signal.aborted) return null;
+    const stored = this.pendingRequests.get(String(life.id));
+    if (!stored || request.id !== life.id || request.method !== stored.method || !isDeepStrictEqual(request.params, stored.params)) {
+      this.rejectRequest(life.id, codexRequestError('CONFLICT'), life.controller.signal);
+      return null;
+    }
+    life.claimed = true;
+    return {
+      signal: life.controller.signal,
+      sourceSignal: life.sourceSignal,
+      bindRoot: (threadId, turnId) => {
+        life.rootThreadId = threadId;
+        life.rootTurnId = turnId ?? this.activeRequestTurn(threadId);
+        if (this.requestTurnEnded(threadId, life.rootTurnId)) throw codexRequestError('STALE');
+      },
+    };
+  }
+
+  activeRequestTurn(threadId) {
+    return this.sessions.get(threadId)?.turns.findLast(turn => turn.status === 'inProgress')?.id;
+  }
+
+  requestTurnEnded(threadId, turnId) {
+    if (!threadId || turnId == null) return false;
+    const key = JSON.stringify([threadId, turnId]);
+    const turn = this.sessions.get(threadId)?.turns.findLast(candidate => candidate.id === turnId);
+    return this.finishedRequestTurns.has(key) || this.interruptedTurns.has(key)
+      || (turn?.status && turn.status !== 'inProgress');
+  }
+
+  // Retire before any write or abort callback can re-enter the runtime. Legacy
+  // callers can still resolve by id; asynchronous handlers always supply a fence.
+  settleRequest(requestId, expectedSignal, write) {
     const key = String(requestId);
     const request = this.pendingRequests.get(key);
-    if (!request) throw new Error(`unknown pending request ${requestId}`);
-    const result = responseForServerRequest(request, action, answers);
-    this.client.respond(request.id, result);
+    const life = this.requestLifetimes.get(request);
+    if (!life || (expectedSignal && life.controller.signal !== expectedSignal)) return false;
     this.pendingRequests.delete(key);
-    this.emitChange();
-    return { resolved: true };
+    if (this.acceptingRequests) {
+      const { threadId, turnId, rootThreadId, rootTurnId } = life;
+      this.settledRequests.set(life.fingerprint, { threadId, turnId, rootThreadId, rootTurnId });
+    }
+    try {
+      write?.(request);
+    } finally {
+      life.controller.abort();
+      if (write) this.emitChange();
+    }
+    return true;
   }
 
-  respondDynamicTool(requestId, success, text) {
-    const key = String(requestId);
-    if (!this.pendingRequests.has(key)) throw new Error(`unknown pending request ${requestId}`);
-    this.client.respond(requestId, {
-      success,
-      contentItems: [{ type: "inputText", text: String(text) }],
+  withdrawThreadRequests(threadId, turnId) {
+    if (!threadId) return;
+    const matches = life => {
+      const direct = life.threadId === threadId;
+      if (!direct && life.rootThreadId !== threadId) return false;
+      const ownerTurn = direct ? life.turnId : life.rootTurnId;
+      return turnId == null || ownerTurn == null || ownerTurn === turnId;
+    };
+    for (const request of [...this.pendingRequests.values()]) {
+      const life = this.requestLifetimes.get(request);
+      if (matches(life)) this.settleRequest(request.id, life.controller.signal);
+    }
+    for (const [fingerprint, owner] of this.settledRequests) {
+      if (matches(owner)) this.settledRequests.delete(fingerprint);
+    }
+  }
+
+  stopRequests() {
+    this.acceptingRequests = false;
+    for (const request of this.pendingRequests.values()) this.settleRequest(request.id);
+    this.settledRequests.clear();
+    this.finishedRequestTurns.clear();
+  }
+
+  async resolveRequest(requestId, { action, answers = {} } = {}, expectedSignal) {
+    const resolved = this.settleRequest(requestId, expectedSignal, request => {
+      this.client.respond(request.id, responseForServerRequest(request, action, answers));
     });
-    this.pendingRequests.delete(key);
-    this.emitChange();
+    if (!resolved && !expectedSignal) throw new Error(`unknown pending request ${requestId}`);
+    return { resolved };
   }
 
-  rejectRequest(requestId, error) {
-    const key = String(requestId);
-    if (!this.pendingRequests.has(key)) return;
-    this.client.respondError(requestId, -32000, error?.message ?? String(error));
-    this.pendingRequests.delete(key);
-    this.addDiagnostic(`Codex request ${requestId} failed: ${error?.message ?? error}`);
-    this.emitChange();
+  respondDynamicTool(requestId, success, text, expectedSignal) {
+    const resolved = this.settleRequest(requestId, expectedSignal, request => {
+      this.client.respond(request.id, {
+        success,
+        contentItems: [{ type: "inputText", text: String(text) }],
+      });
+    });
+    if (!resolved && !expectedSignal) throw new Error(`unknown pending request ${requestId}`);
+  }
+
+  rejectRequest(requestId, error, expectedSignal) {
+    // Provider errors can carry raw answers or credentials. Never echo their
+    // message, stack or cause, even in local diagnostics.
+    const { message } = codexRequestError(error?.code);
+    this.settleRequest(requestId, expectedSignal, request => {
+      this.client.respondError(request.id, -32000, message);
+      this.addDiagnostic(message);
+    });
   }
 
   snapshot() {
@@ -783,6 +878,7 @@ export class CodexSessionRuntime extends EventEmitter {
   async close() {
     if (this.closed) return;
     this.closed = true;
+    this.stopRequests();
     clearTimeout(this.catalogRefreshTimer);
     this.catalogRefreshTimer = null;
     this.catalogRefreshPending = false;
@@ -824,7 +920,14 @@ export class CodexSessionRuntime extends EventEmitter {
 
   handleNotification(message) {
     const { method, params = {} } = message;
+    if (method === 'thread/closed') this.withdrawThreadRequests(params.threadId);
     if (method === "account/updated" || method === "account/login/completed") {
+      // A response cannot cross the native account boundary, including while
+      // a multi-page question is waiting behind another composer card.
+      for (const pending of [...this.pendingRequests.values()]) {
+        const life = this.requestLifetimes.get(pending);
+        this.rejectRequest(pending.id, codexRequestError('STALE'), life.controller.signal);
+      }
       for (const session of this.sessions.values()) {
         session.nativeTurnThroughput = null;
         session.nativeThroughputTotals = null;
@@ -894,9 +997,24 @@ export class CodexSessionRuntime extends EventEmitter {
     }
 
     if (method === "serverRequest/resolved") {
-      this.pendingRequests.delete(String(params.requestId));
+      const request = this.pendingRequests.get(String(params.requestId));
+      const life = this.requestLifetimes.get(request);
+      const itemId = params.itemId ?? params.callId;
+      if (life && request.id === params.requestId && (threadId == null || threadId === life.threadId)
+        && (itemId == null || itemId === (request.params?.itemId ?? request.params?.callId))
+        && (params.turnId == null || params.turnId === life.turnId)) {
+        this.settleRequest(request.id, life.controller.signal);
+      }
     }
     if (method === "turn/completed") {
+      const turnId = params.turn?.id ?? params.turnId;
+      if (threadId && turnId != null && this.acceptingRequests) {
+        // A spawned child need not have a Session entry. Fence late arrivals
+        // during the interval before the root adapter releases its bindings.
+        this.finishedRequestTurns.add(JSON.stringify([threadId, turnId]));
+        if (this.finishedRequestTurns.size > 256) this.finishedRequestTurns.delete(this.finishedRequestTurns.values().next().value);
+        this.withdrawThreadRequests(threadId, turnId);
+      }
       if (this.turnBackgroundBaselines.get(threadId)?.turnId === params.turn?.id) {
         this.turnBackgroundBaselines.delete(threadId);
       }
@@ -941,6 +1059,27 @@ export class CodexSessionRuntime extends EventEmitter {
   }
 
   handleServerRequest(request) {
+    if (!this.acceptingRequests) return;
+    const threadId = request.params?.threadId ?? request.params?.conversationId;
+    const turnId = request.params?.turnId ?? this.activeRequestTurn(threadId);
+    // Ignore a late replay even if another item has since acquired the same id.
+    // Keep no question, answer, agent or provider state in the turn replay index.
+    const fingerprint = createHash('sha256').update(JSON.stringify([
+      request.id, request.method, turnId, request.params,
+    ])).digest('hex');
+    if (this.settledRequests.has(fingerprint)) return;
+    const key = String(request.id);
+    const pending = this.pendingRequests.get(key);
+    if (pending) {
+      if (pending.id !== request.id) {
+        // Legacy public ids are strings. A typed collision must never replace
+        // the original or send its result under the second wire id.
+        this.client.respondError(request.id, -32000, codexRequestError('CONFLICT').message);
+      } else if (pending.method !== request.method || !isDeepStrictEqual(pending.params, request.params)) {
+        this.rejectRequest(request.id, codexRequestError('CONFLICT'));
+      }
+      return; // Exact duplicate: keep just the original in flight.
+    }
     if (this.client.isWsl && request.method === "item/tool/call") {
       this.client.respond(request.id, {
         success: false,
@@ -948,9 +1087,17 @@ export class CodexSessionRuntime extends EventEmitter {
       });
       return;
     }
-    const key = String(request.id);
-    this.pendingRequests.set(key, structuredClone(request));
-    this.emit("request", structuredClone(request));
+    if (this.requestTurnEnded(threadId, turnId)) {
+      this.client.respondError(request.id, -32000, codexRequestError('STALE').message);
+      return;
+    }
+    const { signal: sourceSignal, ...wire } = request;
+    const life = { controller: new AbortController(), sourceSignal, threadId, turnId, id: request.id, fingerprint };
+    const stored = structuredClone(wire);
+    const delivery = structuredClone(stored);
+    for (const copy of [request, stored, delivery]) this.requestLifetimes.set(copy, life);
+    this.pendingRequests.set(key, stored);
+    this.emit("request", delivery);
     this.emitChange();
   }
 
@@ -1148,7 +1295,7 @@ export class CodexSessionRuntime extends EventEmitter {
   }
 
   failActiveTurns(error) {
-    this.pendingRequests.clear();
+    this.stopRequests();
     this.codeModeCalls.clear();
     this.turnBackgroundBaselines.clear();
     for (const session of this.sessions.values()) {

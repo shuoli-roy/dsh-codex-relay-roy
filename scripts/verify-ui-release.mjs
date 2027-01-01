@@ -5,7 +5,7 @@ const root=path.resolve(import.meta.dirname,'..')
 const baseline=process.argv[2]
 const read=file=>fs.readFileSync(path.join(root,file),'utf8')
 const pkg=JSON.parse(read('package.json'))
-assert.equal(pkg.version,'0.3.0-roy.38')
+assert.equal(pkg.version,'0.3.0-roy.40')
 assert.equal(pkg.engines.dsh,'^0.4.0-rc.1')
 assert.ok(!pkg.dsh.client.inject.includes('relay-dsh-plugin-session-import'))
 assert.doesNotMatch(read('cordis.patch.yml'),/relay-session-import-for-codex|vendor\/session-import/)
@@ -26,7 +26,8 @@ if(baseline){
  for(const file of untouched)assert.equal(read(file),fs.readFileSync(path.join(baseline,file),'utf8'),file+' must remain unchanged')
 }
 const client=read('lib/client.js')
-assert.match(client,/data-ui-revision.*roy\.38/)
+assert.match(client,/data-ui-revision.*roy\.40/)
+assert.match(client,/questionDeliveryUnknown/)
 assert.match(client,/relay_codex_media/)
 // DSH 0.4 settings/slot and desktop-file contracts.
 assert.match(client,/settings\.section/)
@@ -35,6 +36,8 @@ assert.doesNotMatch(client,/dsh-client-ui-settings-plugins/)
 assert.match(client,/desktopFiles/)
 for (const marker of ['roy-codex-workbench','sidebar.right.pane.tab','/relay-codex-workbench','Comment on hunk','Queue next','Background terminals'])assert.ok(client.includes(marker),marker)
 const host=read('lib/host-plugin.js')
+assert.doesNotMatch(host,/questions\[0\]\.detail\s*=\s*item\.text/)
+for (const marker of ['askRelayQuestions','claimRequest','expectedTurnId','serverRequest/resolved','userQuestions.ask','questionIssue']) assert.ok(host.includes(marker),marker)
 assert.ok(host.includes('connection:authentication'))
 for (const marker of ['turn/steer','thread/compact/start','replaceIfVersion','createIfAbsent','/relay-codex-workbench','thread/items/list'])assert.ok(host.includes(marker),marker)
 // DSH 0.4 session construction and workspace environment migration markers.

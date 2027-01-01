@@ -1,6 +1,17 @@
-# DSH-Codex Relay — 0.3.0-roy.38
+# DSH-Codex Relay — 0.3.0-roy.40
 
 An independently maintained relay for the native Codex CLI running inside WSL. Open **Settings → DSH-Codex Relay** or, with UI Enhancement's unified navigation enabled, **Settings → Plugin settings → DSH-Codex Relay**. The page contains Account, Models, Network, Connection and Session import tabs. This is not an official DSH or OpenAI component; existing licenses and attribution are preserved.
+
+## Question pages (roy.40)
+
+Each page in an asynchronous questionnaire shows its own title and controls. Codex's full Markdown fallback stays out of the question details. Matching copies of option lists are compacted in the conversation while independent text is retained. A sole fill-in placeholder on an explicitly free-entry question uses the native text field instead of a second selectable answer. The question order, recommendation mapping, skip and reply routes are unchanged.
+
+## Native questions (roy.39)
+
+- In live Relay conversations, answer structured Codex questions in DSH's normal composer card. A regular `item/tool/requestUserInput` waits for its matching RPC response. A `request_user_input_async` message (`agentMessage` with `delivery: "async"` and structured `questions`) opens the same card without stopping native work. Plain prose, attention-only messages, imported history and plan proposals never trigger a synthetic question or grant permission.
+- During an active turn, Relay steers the answer to that exact turn, then records a user message only after a matching acknowledgement. A timed-out or unconfirmed send is never retried automatically: check the session before resending. If the turn has already completed successfully, submitted answers from outstanding cards are combined into one ordinary DSH follow-up after the cards settle. This may start another billable turn. Closing or skipping every question sends no new message. Mixed batches preserve skipped positions.
+- A live async card expires 15 minutes after completion, on a new turn, a binding/account/connection change, cancellation or teardown. These are live interactions, not restartable pending tools. Reopening history never resubmits an answer. The session header reports an unavailable question, an expired wait or uncertain delivery without displaying answer text.
+- Recommendation suffixes omitted by DSH are restored only when unambiguous. Sensitive RPC prompts remain unsupported; session-scoped permission requests still use the DSH approval service. Secret or authorization challenges must not be entered in the general question card. No global Codex flags or configuration changes are required.
 
 ## Account access on DSH Desktop 0.4.0-rc.1 (roy.38)
 

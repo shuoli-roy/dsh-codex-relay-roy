@@ -38,12 +38,14 @@ export function createDshCodexPlugin(ctx, config = {}) {
       const linkStore = new CodexLinkStore(resolveLinkPath(config.codexLinkPath));
       const adapter = new CodexDshAdapter({
         runtime, ready: runtime.whenReady(),
+        questionContext: ctx,
         linkStore,
         attachments: ctx.attachments, logger: ctx.logger,
         dynamicTools: CODEX_APP_DYNAMIC_TOOLS,
         executionGuidance: config.codexExecutionGuidance !== false,
         executionMode: config.codexExecutionMode ?? "enhanced",
       });
+      defer(() => adapter.disposeInteractions());
       const target = new DshCodexImportTarget({ ctx, runtime, adapter, media:adapter.media, logger: ctx.logger });
       defer(registerMediaRoutes(ctx,adapter));
       const workbench=createWorkbench({ctx,adapter,runtime});
@@ -96,7 +98,7 @@ export function createDshCodexPlugin(ctx, config = {}) {
       defer(optional.start());
       defer(runtime.subscribeRequest((request) => {
         void handleCodexServerRequest(ctx, { adapter, runtime, request })
-          .catch(error => ctx.logger.error(`Relay failed to handle a Codex interaction: ${error?.stack ?? error}`));
+          .catch(() => ctx.logger.error('Relay failed to handle a Codex interaction.'));
       }));
       if (terminal) registerOptionalTerminalProvider(ctx, defer, terminal);
       defer(ctx.on("llm/stream", (options, next) => {
@@ -109,7 +111,9 @@ export function createDshCodexPlugin(ctx, config = {}) {
         const agent = ctx.agents.get(sessionId);
         if (agent) adapter.attachAgent(agent, preset);
       }, { global: true }));
-      defer(ctx.on("agent/disposed", ({ agent }) => { adapter.detachAgent(agent.id); }));
+      defer(ctx.on("agent/disposed", ({ agent }) => {
+        if (adapter.agents.get(String(agent.id)) === agent) adapter.detachAgent(agent.id);
+      }));
       for (const agent of ctx.agents.list()) adapter.attachAgent(agent);
       return { capabilities: { "relay.dsh.codex.v1": Object.freeze({ provider: CODEX_PROVIDER }) } };
     },

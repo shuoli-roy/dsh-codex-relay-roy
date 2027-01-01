@@ -15,6 +15,7 @@ import { rebindRequiredStatus } from "./connection-status.mjs";
 import { CODEX_EXECUTION_GUIDANCE } from "./execution-guidance.mjs";
 import { CodexTurnUsageAccumulator } from "./codex-usage.mjs";
 import { prepareNativeRequestContext } from "./codex-request-context.mjs";
+import { RelayQuestions, isSteerReceipt, questionTranscript } from './async-questions.mjs';
 
 export const CODEX_PRESET = "relay-codex";
 export const CODEX_PROVIDER = "relay-codex";
@@ -34,6 +35,7 @@ export class CodexDshAdapter extends LlmAdapter {
     dynamicTools = CODEX_APP_DYNAMIC_TOOLS,
     executionGuidance = true,
     executionMode = "enhanced",
+    questionContext,
   }) {
     super();
     this.runtime = runtime;
@@ -65,6 +67,11 @@ export class CodexDshAdapter extends LlmAdapter {
     this.subagentBindingConflicts = new Set();
     this.activeRootTurns = new Map();
     this.activeTurnSignals = new Map();
+    this.interactionTurns = new Map();
+    if (questionContext) {
+      this.questions = new RelayQuestions(questionContext, this);
+      this.askRelayQuestions = input => this.questions.ask(input);
+    }
     for (const [sessionId, record] of linkStore?.entries() ?? []) {
       if (record.threadId) this.links.set(sessionId, record.threadId);
       if (typeof record.stateDomain === "string") this.bindingStateDomains.set(sessionId, record.stateDomain);
@@ -157,6 +164,8 @@ export class CodexDshAdapter extends LlmAdapter {
   }
 
   attachAgent(agent, requestedPreset = effectivePreset(agent.session)) {
+    const previous = this.agents.get(String(agent.id));
+    if (previous && (previous !== agent || requestedPreset !== CODEX_PRESET)) this.detachAgent(agent.id);
     this.agents.set(String(agent.id), agent);
     if (requestedPreset !== CODEX_PRESET) {
       this.workbench?.forget(String(agent.id));
@@ -636,8 +645,11 @@ export class CodexDshAdapter extends LlmAdapter {
   }
 
   statusForSession(sessionId) {
-    const status = this.rebindStates.get(String(sessionId));
-    return status ? structuredClone(status) : null;
+    const key = String(sessionId);
+    const status = this.rebindStates.get(key);
+    if (status) return structuredClone(status);
+    const questionIssue = this.questions?.issues.get(this.agents.get(key));
+    return questionIssue ? { ...this.runtime.status(), questionIssue } : null;
   }
 
   captureRequestOwnership(request) {
@@ -682,6 +694,14 @@ export class CodexDshAdapter extends LlmAdapter {
   bumpBindingEpoch(sessionId) {
     const key = String(sessionId);
     this.bindingEpochs.set(key, (this.bindingEpochs.get(key) ?? 0) + 1);
+    this.interactionTurns.get(key)?.abort();
+    this.questions?.forget(key);
+  }
+
+  disposeInteractions() {
+    for (const controller of this.interactionTurns.values()) controller.abort();
+    this.interactionTurns.clear();
+    this.questions?.dispose();
   }
 
   hasDshTool(sessionId, name) {
@@ -721,11 +741,12 @@ export class CodexDshAdapter extends LlmAdapter {
     // Capture the immutable header/Agent/binding/connection epoch before ANY
     // input materialization or native Thread setup can await a user route change.
     const contextAgent = this.agents.get(sessionId);
+    this.questions?.forget(sessionId);
     const reconcileRequestContext = prepareNativeRequestContext(this, contextAgent, options, contextMetadata);
     const input = await latestUserInput(options.messages, this.attachments, options.signal, contextAgent?.session);
     if (!input) throw new Error("Relay Codex adapter received no user text or image input");
     const agent = this.agents.get(sessionId);
-    if (!agent) throw new Error(`Relay Codex adapter has no attached agent for ${sessionId}`);
+    if (!agent || agent !== contextAgent) throw new Error(`Relay Codex adapter has no attached agent for ${sessionId}`);
 
     const events = sessionEvents(agent.session);
     const nativePermissions = permissionConfiguration(events);
@@ -757,12 +778,21 @@ export class CodexDshAdapter extends LlmAdapter {
     const queue = new ActivityQueue(options.signal);
     const retryNotice = createRetryNoticeState(sessionId, threadId);
     let turnId = null;
+    const state = createStreamState();
+    const earlyEnd = new Map();
     const onActivity = (message) => {
       if (isRetryNotice(message) && !(message.params?.threadId ?? message.params?.thread?.id)) {
         diagnoseRetryNotice(retryNotice, this.logger, "missing ownership");
       }
       const candidate = message.params?.threadId ?? message.params?.thread?.id;
       if (candidate === threadId) {
+        // Mark a completed native turn immediately, even if the stream is
+        // still projecting older media or waiting for the turn/start reply.
+        if (message.method === 'turn/completed') {
+          const ended = message.params.turn;
+          if (!turnId) earlyEnd.set(ended?.id, ended?.status);
+          else if (ended?.id === turnId) this.questions?.end(state.questionTurn, ended.status);
+        }
         if (!turnId || !message.params?.turnId || message.params.turnId===turnId) this.observeSubagentActivity(message);
         queue.push(message);
       } else if (candidate && this.interactionBindingForThread(candidate)?.rootThreadId===threadId) {
@@ -774,8 +804,9 @@ export class CodexDshAdapter extends LlmAdapter {
     this.activeRootTurns.set(threadId, (this.activeRootTurns.get(threadId) ?? 0) + 1);
     const turnController = new AbortController();
     const turnSignal = options.signal ? AbortSignal.any([options.signal, turnController.signal]) : turnController.signal;
+    this.interactionTurns.get(sessionId)?.abort();
+    this.interactionTurns.set(sessionId, turnController);
     this.activeTurnSignals.set(threadId, turnSignal);
-    const state = createStreamState();
     state.retryNotice = retryNotice;
     let retryOutcome = "ended";
     const usage = new CodexTurnUsageAccumulator(this.runtime.getSession?.(threadId)?.tokenUsage?.total);
@@ -802,6 +833,11 @@ export class CodexDshAdapter extends LlmAdapter {
       this.recordOwnedTurn(sessionId, turnId);
       state.context.turnId = turnId;
       this.mediaTurns.set(threadId,state);
+      if (!turnSignal.aborted && this.agents.get(sessionId) === agent && this.threadFor(sessionId) === threadId) {
+        state.questionTurn = this.questions?.begin(agent, threadId, turnId, options.signal);
+        if (earlyEnd.has(turnId)) this.questions?.end(state.questionTurn, earlyEnd.get(turnId));
+      }
+      earlyEnd.clear();
       work?.started(turnId);
       let completedTurn = null;
       while (!completedTurn) {
@@ -821,10 +857,19 @@ export class CodexDshAdapter extends LlmAdapter {
         }
         if (message.method === "turn/completed") {
           if (params.turn?.id !== turnId) continue;
+          this.questions?.end(state.questionTurn, params.turn.status);
           for (const item of params.turn.items ?? []) {
             for (const chunk of await this.completeItem(agent, threadId, turnId, item, state)) yield chunk;
           }
+          // Some servers finish a turn without sending the final item again.
+          // Preserve its text, but never ask using an unfinished payload.
+          for (const [id, text] of state.questionDeltas) {
+            for (const chunk of completeTextItem(state, id, 'text', text)) yield chunk;
+          }
+          state.questionDeltas.clear();
           completedTurn = params.turn;
+          // Only drain already-issued steer RPCs, never user deliberation.
+          if (state.questionTurn?.sending.size) await Promise.allSettled([...state.questionTurn.sending]);
           break;
         }
         for (const chunk of await this.projectActivity(agent, threadId, turnId, message, state)) yield chunk;
@@ -890,6 +935,8 @@ export class CodexDshAdapter extends LlmAdapter {
     } finally {
       if (this.mediaTurns.get(threadId)===state) this.mediaTurns.delete(threadId);
       this.flushMedia(agent,state);
+      this.questions?.finish(state.questionTurn, retryOutcome === 'completed' && !turnSignal.aborted);
+      if (this.interactionTurns.get(sessionId) === turnController) this.interactionTurns.delete(sessionId);
       turnController.abort();
       if (this.activeTurnSignals.get(threadId) === turnSignal) this.activeTurnSignals.delete(threadId);
       // Interrupt RPCs can deliver the last stdout/settlement after next() has
@@ -1038,6 +1085,11 @@ export class CodexDshAdapter extends LlmAdapter {
       return textDelta(state, params.itemId, "reasoning", params.delta ?? "");
     }
     if (message.method === "item/agentMessage/delta") {
+      if (state.completed.has(params.itemId)) return [];
+      if (state.questionDeltas.has(params.itemId)) {
+        state.questionDeltas.set(params.itemId, state.questionDeltas.get(params.itemId) + (params.delta ?? ''));
+        return [];
+      }
       return textDelta(state, params.itemId, "text", params.delta ?? "");
     }
     if (message.method === "item/codeModeShell/outputDelta") {
@@ -1053,6 +1105,15 @@ export class CodexDshAdapter extends LlmAdapter {
       return [];
     }
     if (message.method === "item/started") {
+      // Hold only known async questionnaires until their final questions are
+      // available. Ordinary messages and independent work still stream live.
+      const item = params.item;
+      if (state.questionTurn && params.turnId === turnId && params.threadId === threadId
+        && item?.type === 'agentMessage' && item.delivery === 'async' && item.id
+        && Array.isArray(item.questions) && item.questions.length > 0
+        && !state.completed.has(item.id) && !state.blocks.has(item.id) && !state.questionDeltas.has(item.id)) {
+        state.questionDeltas.set(item.id, '');
+      }
       if (params.item?.type === "agentMessage" && params.item.phase) {
         state.textPhases.set(params.item.id, params.item.phase);
       }
@@ -1063,7 +1124,8 @@ export class CodexDshAdapter extends LlmAdapter {
       return [];
     }
     if (message.method === "item/completed") {
-      return this.completeItem(agent, threadId, turnId, params.item, state);
+      return this.completeItem(agent, threadId, turnId, params.item, state,
+        params.threadId === threadId && params.turnId === turnId);
     }
     return [];
   }
@@ -1112,8 +1174,13 @@ export class CodexDshAdapter extends LlmAdapter {
     }
   }
 
-  async completeItem(agent, threadId, turnId, item, state) {
-    if (!item?.id || state.completed.has(item.id)) return [];
+  async completeItem(agent, threadId, turnId, item, state, owned = true) {
+    if (!item?.id) return [];
+    // Some servers only include the questions on the terminal snapshot, after
+    // a text-only item/completed. The card has its own item-id deduplication.
+    const offered = owned && item.type === 'agentMessage' && item.delivery === 'async'
+      && this.questions?.offer(state.questionTurn, item);
+    if (state.completed.has(item.id)) return [];
     state.completed.add(item.id);
     if (item.type === "reasoning") {
       return completeTextItem(state, item.id, "reasoning", reasoningText(item));
@@ -1124,10 +1191,14 @@ export class CodexDshAdapter extends LlmAdapter {
       return [];
     }
     if (item.type === "agentMessage") {
-      await this.collectMedia(agent,state,{...item,text:item.text || state.blocks.get(item.id)?.text,phase:item.phase??state.textPhases.get(item.id)});
+      const streamed = state.blocks.get(item.id)?.text;
+      const text = item.text || state.questionDeltas.get(item.id) || streamed || '';
+      state.questionDeltas.delete(item.id);
+      const transcript = offered && !streamed ? questionTranscript(text, item.questions) : text;
+      await this.collectMedia(agent,state,{...item,text:transcript,phase:item.phase??state.textPhases.get(item.id)});
       this.flushMedia(agent,state);
       if (item.phase) state.textPhases.set(item.id, item.phase);
-      const chunks=completeTextItem(state, item.id, 'text', item.text ?? '');
+      const chunks=completeTextItem(state, item.id, 'text', transcript);
       if (state.textPhases.get(item.id)!=='commentary') {
         for (const chunk of chunks) if(chunk.type==='block-end') chunk.block.text=mediaMarkdown(chunk.block.text,state.context.cwd);
       }
@@ -1366,6 +1437,7 @@ function createStreamState() {
     nextIndex: 0,
     blocks: new Map(),
     textPhases: new Map(),
+    questionDeltas: new Map(),
     completed: new Set(),
     commandKeys: new Map(),
     commandSources: new Map(),
@@ -1619,7 +1691,7 @@ async function latestUserInput(messages, attachments, signal, session) {
     const start=log.findLastIndex(e=>['step/start','turn/end','assistant/message'].includes(e.type));
     if (start>=0 && log[start].type==='step/start') {
       const ids=new Set(log.slice(start+1).filter(e=>e.type==='user/message').map(e=>e.data?.message?.id??e.data?.id).filter(Boolean));
-      const fresh=messages.filter(m=>m.role==='user' && m.source?.kind==='user' && ids.has(m.id));
+      const fresh=messages.filter(m=>m.role==='user' && m.source?.kind==='user' && ids.has(m.id) && !isSteerReceipt(session,m));
       if (fresh.length>1 && fresh.length===new Set(fresh.map(m=>m.id)).size) {
         return latestUserInput([{role:'user',source:{kind:'user'},content:fresh.flatMap(m=>m.content??[])}],attachments,signal);
       }
@@ -1628,6 +1700,7 @@ async function latestUserInput(messages, attachments, signal, session) {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index];
     if (message?.role !== "user") continue;
+    if (isSteerReceipt(session, message)) continue;
     if (message.source?.kind !== "user" && !isRelayActivation(message.source)) continue;
     const text = (message.content ?? [])
       .filter((block) => block.type === "text")

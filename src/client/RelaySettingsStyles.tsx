@@ -96,5 +96,5 @@ const styles = `
 `
 
 export function RelaySettingsStyles() {
-  return <style data-roy-relay-settings-styles="roy.38">{styles}</style>
+  return <style data-roy-relay-settings-styles="roy.40">{styles}</style>
 }

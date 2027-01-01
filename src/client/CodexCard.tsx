@@ -75,7 +75,7 @@ export function CodexCard(props: CodexCardProps) {
   ] as const
   const switchBlocked = disabled || profileDirty || state.profileMutationsDisabled
   const choose = (id: string) => { setSetup(false); props.activateProfile(id) }
-  return <div className={css.card} data-roy-relay-settings="" data-ui-revision="roy.38">
+  return <div className={css.card} data-roy-relay-settings="" data-ui-revision="roy.40">
     <RelaySettingsStyles />
     <div className="roy-relay-tabs" role="tablist" aria-label={t('runtimeTitle')} ref={tabsRef} onKeyDown={event => {
       const buttons = Array.from(tabsRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])

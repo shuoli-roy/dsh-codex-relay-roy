@@ -341,6 +341,7 @@ export class CodexRuntimeController extends EventEmitter {
     if (this.closed) return;
     this.closed = true;
     maintenanceControllers.delete(this);
+    this.current?.runtime.stopRequests?.();
     await this.network.dispose();
     this.reloadLocks.clear();
     this.emit("reloadLockChanged");
@@ -522,6 +523,7 @@ export class CodexRuntimeController extends EventEmitter {
   sendMessage(...args) { return this.selectedOperation("sendMessage", args); }
   interruptTurn(...args) { return this.current.runtime.interruptTurn(...args); }
   releaseSession(...args) { return this.current.runtime.releaseSession(...args); }
+  claimRequest(request) { return this.current.runtime.claimRequest(request); }
   resolveRequest(...args) { return this.current.runtime.resolveRequest(...args); }
   respondDynamicTool(...args) { return this.current.runtime.respondDynamicTool(...args); }
   rejectRequest(...args) { return this.current.runtime.rejectRequest(...args); }
@@ -680,6 +682,7 @@ function executionCapability(runtime) {
     listBackgroundTerminals: (threadId) => runtime.current.runtime.listBackgroundTerminals(threadId),
     terminateBackgroundProcesses: (threadId, ids) => runtime.current.runtime.terminateBackgroundProcesses(threadId, ids, true),
     releaseSession: runtime.releaseSession.bind(runtime),
+    claimRequest: runtime.claimRequest?.bind(runtime),
     resolveRequest: runtime.resolveRequest.bind(runtime),
     respondDynamicTool: runtime.respondDynamicTool.bind(runtime),
     rejectRequest: runtime.rejectRequest.bind(runtime),

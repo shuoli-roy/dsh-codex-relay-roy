@@ -32,31 +32,58 @@ export function approvalPreview(request,runtime) {
   return text.length>6000?text.slice(0,5970)+'\n… [preview truncated]':text;
 }
 
+// DSH rc.2 QuestionComposer.submittedLabel drops one recommendation suffix,
+// except where an exact option already owns the shorter label.
+const recommendedSuffix=/\s*(?:\((?:recommended|推荐)\)|（(?:recommended|推荐)）)\s*$/i;
+function selectionLabels(options,restoreRecommended) {
+  const labels=new Map(options.map(({label})=>[label,label]));
+  valid(labels.size===options.length);
+  if(restoreRecommended)for(const {label} of options){
+    const short=label.replace(recommendedSuffix,'');
+    if(!short || labels.get(short)===short)continue;
+    // Two shortened labels can collide. Never infer which the user chose.
+    labels.set(short,labels.has(short)?null:label);
+  }
+  return labels;
+}
+
 export async function askCodexQuestions(input,ask) {
+  return askQuestions(input,ask,{restoreRecommended:true});
+}
+
+async function askQuestions(input,ask,{restoreRecommended=false}={}) {
   valid(Array.isArray(input)&&input.length>0 && input.length<=24);
   const seen=new Set();
-  const questions=input.map(q=>{
-    valid(typeof q?.id==='string' && q.id.trim() && q.id.length<=160 && !seen.has(q.id) && !q.isSecret);
+  const questions=Array.from(input,q=>{
+    valid(record(q) && typeof q.id==='string' && q.id.length>0 && q.id.length<=160 && q.id.trim()===q.id
+      && !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(q.id) && !['constructor','__proto__','prototype'].includes(q.id)
+      && !seen.has(q.id) && !q.isSecret);
     seen.add(q.id);
     const question=clean(q.question??q.prompt,4096);valid(question.trim());
+    const detail=clean(q.detail,4096);
     valid(q.options==null || (Array.isArray(q.options)&&q.options.length<=32));
-    const options=(q.options??[]).map(o=>{
+    const options=Array.from(q.options??[],o=>{
       const label=typeof o==='string'?o:o?.label;
       valid(typeof label==='string'&&label.trim()&&label.length<=512 && clean(label)===label);
       return {label,description:clean(o?.description)};
     });
-    valid(new Set(options.map(o=>o.label)).size===options.length);
-    return {id:q.id,header:clean(q.header,60)||'Codex',question,options,multiSelect:q.multiSelect===true};
+    const labels=selectionLabels(options,restoreRecommended);
+    const id=q.id,multiSelect=q.multiSelect===true;
+    const dto={id,header:clean(q.header,60)||'Codex',question,...(detail.trim()?{detail}:{}),options,multiSelect};
+    return {id,multiSelect,labels,optionCount:options.length,dto};
   });
   const results=[];
   for(let i=0;i<questions.length;i+=3){
-    const batch=questions.slice(i,i+3);const {answers}=await ask(batch);
+    const batch=questions.slice(i,i+3);
+    const answers=(await ask(batch.map(q=>q.dto)))?.answers;
     valid(Array.isArray(answers)&&answers.length===batch.length);
     for(const q of batch){
-      const a=answers.find(v=>v.id===q.id);valid(a && Array.isArray(a.selected));
-      valid(a.selected.every(s=>q.options.some(o=>o.label===s)));
+      const a=answers.find(v=>record(v)&&v.id===q.id);
+      valid(a && Array.isArray(a.selected) && a.selected.length<=q.optionCount);
+      const values=Array.from(a.selected,s=>{const label=q.labels.get(s);valid(label);return label;});
+      valid(new Set(values).size===values.length);
       if(a.custom!=null)valid(typeof a.custom==='string'&&a.custom.length<=8192);
-      const values=[...a.selected,...(a.custom?.trim()?[a.custom]:[])];
+      if(a.custom?.trim())values.push(a.custom);
       valid(q.multiSelect||values.length<=1);
       results.push([q.id,values]);
     }
@@ -92,7 +119,7 @@ export async function askMcpForm(p,ask) {
     const keys=Object.keys(schema.properties),required=schema.required??[];
     valid(keys.length<=12&&Array.isArray(required)&&required.every(k=>keys.includes(k)));
     const fields=keys.map(k=>field(k,schema.properties[k],required.includes(k)));
-    const answers=fields.length?await askCodexQuestions(fields.map(({q})=>({...q,question:`${clean(p.serverName,80)} · ${clean(p.message,400)}\n${q.question}`})),ask):{};
+    const answers=fields.length?await askQuestions(fields.map(({q})=>({...q,question:`${clean(p.serverName,80)} · ${clean(p.message,400)}\n${q.question}`})),ask):{};
     const values={};for(const {q,decode} of fields){const v=decode(answers[q.id]);if(v!==undefined)values[q.id]=v;}
     // Never submit opaque or truncated answers. The complete payload must
     // fit the final independent confirmation before anything leaves DSH.
