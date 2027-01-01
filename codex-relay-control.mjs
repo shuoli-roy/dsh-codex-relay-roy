@@ -36,7 +36,7 @@ export class CodexRelayControl {
     }
     const agent = this.getAgent(sessionId);
     if (!agent || !this.adapter.servesAgent(agent)) {
-      throw controlError("CODEX_RELAY_SESSION_NOT_FOUND", "This DSH Session does not use DSH-Codex relay.", 404);
+      throw controlError("CODEX_RELAY_SESSION_NOT_FOUND", "This DSH Session does not use DSH-Codex Relay.", 404);
     }
     if (this.runtime.isNativeRuntime?.() !== true) {
       throw controlError("CODEX_RELAY_WSL_REQUIRED", "The native WSL Codex runtime is not connected.", 503);

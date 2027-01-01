@@ -1,8 +1,19 @@
 {
   "package": "dsh-codex-native-wsl",
   "version": "0.3.0-wsl.2",
+  "currentPackage": {
+    "name": "dsh-codex-relay",
+    "version": "0.4.0",
+    "maintainer": "shuoli-roy",
+    "previousNames": [
+      "dsh-codex-relay-roy"
+    ],
+    "upstreamRepository": "https://github.com/yangbobo2021/relay-dsh-plugin-codex",
+    "upstreamTag": "v0.2.4",
+    "upstreamCommit": "a705ba9e3806d4bc72ef93bb2ae13ded51488c93"
+  },
   "source": "Embedded source maps from locally supplied release; not a claim of complete upstream repository",
-  "maintenanceNote": "Historical extraction inventory, not a current package file list. In roy.23 CodexContextPortal and four unused settings CSS files were retired; origin records and license attribution remain preserved.",
+  "maintenanceNote": "Historical extraction inventory, not a current package file list. In the 0.3.0 series CodexContextPortal and four unused settings CSS files were retired; origin records and license attribution remain preserved.",
   "extracted": [
     {
       "face": "host-plugin",

@@ -11,7 +11,7 @@ import { detachedSession } from './helpers/session-data-fixture.mjs';
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const hostRange = '^0.4.0-rc.1';
 test('Relay takes host core from optional host peers, never runtime dependencies', () => {
-  assert.equal(pkg.version, '0.3.0-roy.40');
+  assert.equal(pkg.version, '0.4.0');
   assert.equal(pkg.engines.dsh, hostRange);
   assert.equal(pkg.engines.node, '^24.22.3 || >=26.13.1');
   for (const name of ['dsh-llm', 'dsh-session', 'dsh-session-store', 'dsh-scope', 'dsh-typert-protocol']) {
@@ -26,14 +26,25 @@ test('Relay takes host core from optional host peers, never runtime dependencies
   assert.ok(!pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-settings-plugins'), 'removed settings-plugins package is no longer injected');
   assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-store'), 'the host-provided snapshot store module remains available');
   assert.ok(!pkg.dsh.client.inject.includes('relay-dsh-plugin-session-import'), 'panel import does not mount the old sidebar client');
+  assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-api-remotes'), 'the updater uses the native remote service');
+  assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-plugin-manager'), 'Relay contributes to the Plugins page');
+  assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-settings'), 'configForms still comes from ui-settings');
   assert.doesNotMatch(readFileSync(new URL('../cordis.patch.yml', import.meta.url),'utf8'), /relay-session-import-for-codex|vendor\/session-import/);
-  // 0.4 client source must not reference removed settings-plugins types/slots.
+  // 0.4 client source must not reference removed settings-plugins types/slots,
+  // and Relay 0.4.0 registers only on the Plugins page, not in Settings.
   for (const file of ['src/client/index.ts', 'src/client/CodexCard.tsx']) {
     assert.doesNotMatch(readFileSync(new URL('../' + file, import.meta.url), 'utf8'),
       /dsh-client-ui-settings-plugins|slots\.inject\(['"]settings\.plugins\.tab|name:\s*['"]settings\.plugins\.tab/, file);
   }
-  assert.match(readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8'),
-    /slots\.inject\('settings\.section'/);
+  const indexSource = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(indexSource, /slots\.inject\(['"]settings\.section|name:\s*['"]settings\.section/i);
+  assert.match(indexSource, /slots\.inject\('plugins\.bundle\.config'/);
+  assert.match(indexSource, /key:\s*'dsh-codex-relay'/);
+  assert.match(indexSource, /slots\.inject\('plugins\.row\.config'/);
+  assert.match(indexSource, /key:\s*'dsh-codex-relay#relay-codex-host'/);
+  assert.match(indexSource, /slots\.inject\('plugins\.bundle\.settings'/);
+  assert.match(indexSource, /createGithubUpdaterToolkit\(React\)\.installGithubUpdater\(ctx, React/);
+  assert.match(indexSource, /packageName:\s*'dsh-codex-relay', repo:\s*'dsh-codex-relay', repos:\s*\['dsh-codex-relay-roy'\]/);
 });
 
 const turns = [{ id: 'turn-a', status: 'completed', items: [

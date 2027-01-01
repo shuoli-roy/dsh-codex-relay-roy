@@ -46,7 +46,7 @@ export function createCodexExecutionPlugin(config = {}) {
           detail.rpcCode != null && `rpc=${detail.rpcCode}`,
           detail.stderrTail && `stderr=${detail.stderrTail}`,
         ].filter(Boolean).join("; ");
-        logger.error?.(`DSH-Codex relay unavailable [${error?.code ?? "CODEX_APP_SERVER_CONNECTION_FAILED"}]: `
+        logger.error?.(`DSH-Codex Relay unavailable [${error?.code ?? "CODEX_APP_SERVER_CONNECTION_FAILED"}]: `
           + `${error?.message ?? error}${context ? ` (${context})` : ""}`);
       });
 

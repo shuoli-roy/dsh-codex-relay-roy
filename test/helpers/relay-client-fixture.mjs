@@ -15,7 +15,10 @@ export function store(value) {
 const denied = () => { throw Error('Unexpected operation on a mocked host') }
 export function startClient(dom, { fetch = denied, rpc = denied, onRefresh = denied,
   workspaces = store({ items: [] }), current = store({ key: undefined }), language = 'en',
-  directoryFor = denied, stockEntries = [], sidebarRight, sidebarRightTabs, sessionRows = {}, } = {}) {
+  directoryFor = denied, stockEntries = [], sidebarRight, sidebarRightTabs, sessionRows = {},
+  // Supplying the optional remote/pluginManager pair lets the bundled GitHub
+  // updater install its Plugins-page slots. Without it the updater must no-op.
+  remote } = {}) {
   let loaded
   dom.window.__ModuleLoader__ = { load(entry) {
     assert.equal(entry.id, pkg.name)
@@ -27,7 +30,7 @@ export function startClient(dom, { fetch = denied, rpc = denied, onRefresh = den
   vm.runInNewContext(fs.readFileSync(process.env.ROY_CLIENT_ARTIFACT ?? new URL(pkg.exports['./client'], root), 'utf8'), {
     window: dom.window, document: dom.window.document, localStorage: dom.window.localStorage, fetch,
     console, setTimeout, clearTimeout, AbortController, TextDecoder, URL, Intl,
-  }, { filename: 'exported-roy-client.js' })
+  }, { filename: 'exported-relay-client.js' })
   assert.equal(dom.window.document.head.querySelectorAll('style').length, 0, 'module evaluation must not leak styles')
   assert.equal(typeof loaded.apply, 'function'); assert.ok(loaded.inject.includes('configForms'))
   const effects = [], entries = [], injectedSlots = [], events = [], definitions = new Map(), forms = [], dictionaries = {}
@@ -41,7 +44,8 @@ export function startClient(dom, { fetch = denied, rpc = denied, onRefresh = den
   form.mutate = denied
   const translate = ns => (key, args = {}) => { const text = dictionaries[ns]?.[language]?.[key]; assert.equal(typeof text, 'string', key)
     return text.replace(/\{(\w+)\}/g, (_, name) => args[name] ?? `{${name}}`) }
-  const ctx = { sidebarRight, sidebarRightTabs, sessions: { list: store({ byId: sessionRows }), refresh: onRefresh }, workspaces: { list: workspaces },
+  const ctx = { sidebarRight, sidebarRightTabs, remote, 'remote:pluginManager': remote?.pluginManager,
+    sessions: { list: store({ byId: sessionRows }), refresh: onRefresh }, workspaces: { list: workspaces },
     uiSession: { adapter: { current } }, uiWorkspace: { openSession: denied }, connection: { rpc: { call: rpc } },
     configForms: { get: ns => { forms.push(ns); return form } }, modelDirectories: { directoryFor },
     uiConversation: { events: { register(definition) { events.push(definition.kind); definitions.set(definition.kind,definition); return () => definitions.delete(definition.kind) } } },

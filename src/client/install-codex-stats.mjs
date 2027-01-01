@@ -22,7 +22,7 @@ export function installCodexStats(ctx) {
     const slots = scope.slots;
     if (typeof slots.entries !== 'function' || typeof slots.entriesOfSlot !== 'function'
       || typeof slots.subscribe !== 'function' || typeof slots.inject !== 'function') {
-      console.warn('Roy Codex statistics safety UI unavailable: public SlotRegistry inspection API is missing.');
+      console.warn('DSH-Codex Relay statistics safety UI unavailable: public SlotRegistry inspection API is missing.');
       return;
     }
     const label = scope.locale.bind('relay.codex');

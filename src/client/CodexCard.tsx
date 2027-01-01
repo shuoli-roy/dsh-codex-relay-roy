@@ -3,6 +3,7 @@ import { WorkspaceImportPanel } from './WorkspaceImportAction.tsx'
 import type { WorkspaceImportController } from './workspace-import-controller.ts'
 import { RelaySettingsStyles } from './RelaySettingsStyles.tsx'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import type { CodexCardFace, WslField } from './codex-card-controller.ts'
 import { CodexRelayLogin } from './CodexRelayLogin.tsx'
 import { CodexAccountProfiles } from './CodexAccountProfiles.tsx'
@@ -10,7 +11,10 @@ import { NetworkProxyPanel } from './NetworkProxyPanel.tsx'
 import { CliVersionPanel } from './CliVersionPanel.tsx'
 import css from './CodexCard.module.css.classes.json'
 
-export type CodexCardProps = PropsRuntime<'settings.section'>
+// Same page component serves `plugins.bundle.config` (key dsh-codex-relay) and
+// `plugins.row.config` (key dsh-codex-relay#relay-codex-host); both slots pass
+// PluginConfigViewProps, so the bundle slot's owner type covers both.
+export type CodexCardProps = PropsRuntime<'plugins.bundle.config'>
   & PropsLocale<'relay.codex'>
   & InjectFace<CodexCardFace & { workspaceImport: WorkspaceImportController }>
 
@@ -75,7 +79,7 @@ export function CodexCard(props: CodexCardProps) {
   ] as const
   const switchBlocked = disabled || profileDirty || state.profileMutationsDisabled
   const choose = (id: string) => { setSetup(false); props.activateProfile(id) }
-  return <div className={css.card} data-roy-relay-settings="" data-ui-revision="roy.40">
+  return <div className={css.card} data-roy-relay-settings="" data-ui-revision="0.4.0">
     <RelaySettingsStyles />
     <div className="roy-relay-tabs" role="tablist" aria-label={t('runtimeTitle')} ref={tabsRef} onKeyDown={event => {
       const buttons = Array.from(tabsRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])

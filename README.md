@@ -1,38 +1,47 @@
-# DSH-Codex Relay — 0.3.0-roy.40
+# DSH-Codex Relay — 0.4.0
 
-An independently maintained relay for the native Codex CLI running inside WSL. Open **Settings → DSH-Codex Relay** or, with UI Enhancement's unified navigation enabled, **Settings → Plugin settings → DSH-Codex Relay**. The page contains Account, Models, Network, Connection and Session import tabs. This is not an official DSH or OpenAI component; existing licenses and attribution are preserved.
+An independently maintained relay for the native Codex CLI running inside WSL. Open **Plugins → DSH-Codex Relay** in the left sidebar. The plugin page's **Settings** tab contains Account, Models, Network, Connection and Session import tabs, followed by the Plugin updates and Advanced Debug sections. This is not an official DSH or OpenAI component; existing licenses and attribution are preserved.
 
-## Question pages (roy.40)
+## 0.4.0 — Relay lives on the Plugins page
+
+- **Package identity.** The package is now `dsh-codex-relay` 0.4.0, maintained by `shuoli-roy` at https://github.com/shuoli-roy/dsh-codex-relay. The old `dsh-codex-relay-roy` name and the `roy` version suffix are retired. The previous repository name `dsh-codex-relay-roy` is still accepted when checking an installed Git source so an existing pinned installation can update. Upstream MIT attribution is retained in `LICENSE`, `NOTICE`, `PROVENANCE.json`, `docs/licenses` and the component-origin notices.
+- **Settings entry removed.** Relay no longer registers `settings.section` entries (`relay-codex-host` and `relay-codex-advanced-debug`), so nothing from Relay appears under DSH Settings. The Relay page is registered on the Plugins page as `plugins.bundle.config` (key `dsh-codex-relay`) and `plugins.row.config` (key `dsh-codex-relay#relay-codex-host`), so both the bundle page and the Configure control on the `relay-codex-host` row open the same page. Advanced Debug is a separate `plugins.bundle.settings` section (filtered to the `dsh-codex-relay` subject) below that page; the conversation header guard and hidden utility behavior stay registered as before.
+- **Preset name.** In DSH's agent preset selector the preset is shown as **DSH-Codex relay** (lowercase r). The plugin title and display name remain **DSH-Codex Relay**. The persisted preset id `relay-codex`, provider id and Session headers are unchanged.
+- **One-click updates.** A Relay installed from a full GitHub commit of `shuoli-roy/dsh-codex-relay` checks the repository's published tags on its plugin page and installs the newest stable tag through DSH's own plugin manager, using a spec pinned to the tag's full commit. A `tgz`/Release installation shows manual-update guidance and a link to Release downloads instead. See [Installation and upgrade](#installation-and-upgrade).
+- **Existing data is kept.** Configuration values, account profiles, API-key profiles, credentials, Session headers, workbench data and Relay's DOM hooks are not renamed or migrated. The stable keys `relay-codex-host` (row id and Config namespace), `relay-codex` (preset and provider id), `dsh-codex-relay-roy/workbench` (stored workbench typeId), the `roy-*` provider/profile ids and `data-roy-*` attributes remain compatibility keys. Only the package identity, the plugin-page registration, the updater and visible "Roy" copy changed.
+- **Upgrading from 0.3.0-roy.40.** `dsh-codex-relay-roy` and `dsh-codex-relay` are different package names, so DSH treats them as different bundles. Disable or remove the old `dsh-codex-relay-roy` bundle before enabling the new one: both declare the `relay-codex-host` row. Existing configuration, account files and history remain in place. The pure helper in `scripts/upgrade-plan.mjs` can plan replacing legacy relay bundle names in a profile manifest with `dsh-codex-relay`; it never writes the profile itself.
+
+## Question pages
 
 Each page in an asynchronous questionnaire shows its own title and controls. Codex's full Markdown fallback stays out of the question details. Matching copies of option lists are compacted in the conversation while independent text is retained. A sole fill-in placeholder on an explicitly free-entry question uses the native text field instead of a second selectable answer. The question order, recommendation mapping, skip and reply routes are unchanged.
 
-## Native questions (roy.39)
+## Native questions
 
 - In live Relay conversations, answer structured Codex questions in DSH's normal composer card. A regular `item/tool/requestUserInput` waits for its matching RPC response. A `request_user_input_async` message (`agentMessage` with `delivery: "async"` and structured `questions`) opens the same card without stopping native work. Plain prose, attention-only messages, imported history and plan proposals never trigger a synthetic question or grant permission.
 - During an active turn, Relay steers the answer to that exact turn, then records a user message only after a matching acknowledgement. A timed-out or unconfirmed send is never retried automatically: check the session before resending. If the turn has already completed successfully, submitted answers from outstanding cards are combined into one ordinary DSH follow-up after the cards settle. This may start another billable turn. Closing or skipping every question sends no new message. Mixed batches preserve skipped positions.
 - A live async card expires 15 minutes after completion, on a new turn, a binding/account/connection change, cancellation or teardown. These are live interactions, not restartable pending tools. Reopening history never resubmits an answer. The session header reports an unavailable question, an expired wait or uncertain delivery without displaying answer text.
 - Recommendation suffixes omitted by DSH are restored only when unambiguous. Sensitive RPC prompts remain unsupported; session-scoped permission requests still use the DSH approval service. Secret or authorization challenges must not be entered in the general question card. No global Codex flags or configuration changes are required.
 
-## Account access on DSH Desktop 0.4.0-rc.1 (roy.38)
+## Account access on DSH Desktop 0.4.0-rc.1
 
 - Fixes account status and profile switching returning HTTP 403 despite a connected WSL runtime. Cordis checks the calling plugin's dependencies inside `connection.admit()`. Relay now injects both `connection` and `connection:authentication`, uses the interactive owner Peer supplied by WebServer, and checks that the same owner remains authorized for sensitive operations. The correction also covers CLI settings and maintenance, network diagnostics, media and Tasks. No credential, configuration or thread migration is needed.
-- If access fails, the Account page distinguishes a DSH authentication or owner rejection from an invalid reply, a disconnected Relay service, a timeout, a native Codex failure and an unconfirmed settings write. Status checks never enroll an account, refresh a token or retry a failed RPC over an alternate endpoint. A past switch error no longer appears as a new error when reopening settings.
+- If access fails, the Account page distinguishes a DSH authentication or owner rejection from an invalid reply, a disconnected Relay service, a timeout, a native Codex failure and an unconfirmed settings write. Status checks never enroll an account, refresh a token or retry a failed RPC over an alternate endpoint. A past switch error no longer appears as a new error when reopening the plugin page.
 - A dedicated OpenAI API profile also rejects a stale CLI-only reasoning level such as Ultra or Persistent before sending a turn. Select a supported level in the conversation's model menu. Relay does not retry or silently reduce the level. Native ChatGPT-backed profiles retain levels reported by the selected CLI.
 
-## DSH 0.4.0-rc.1 compatibility (roy.37)
+## DSH 0.4.0-rc.1 compatibility
 
 - Minimum host: DSH `0.4.0-rc.1` (`engines.dsh: ^0.4.0-rc.1`) on Node `^24.22.3 || >=26.13.1`. The client runs on React 19.
 - Imported Codex history now creates writable Session data with `ctx.sessionData.create(id, meta, { seed })` and starts the Agent with `ctx.agents.createFromData(data, { agentOptions })`; `ctx.agents.create()` only starts empty Sessions in 0.4. Created time, working directory and the `relay-codex` preset remain in the durable Session header.
 - Offline Codex history sync uses `ctx.sessionData.open(id, { mode: 'write' })` and the detached `Session.fromData(data, { mode: 'restore', projections })` constructor from `@deepseek-ai/dsh-session-store`. It never enters or announces a transient Session in the store. The opened writer is flushed and closed after the replay, including when a concurrent live writer wins.
 - `codex-import-route.js` reads a workspace's main directory through `ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)`; `Workspace.path` is gone in 0.4. The client workspace-import controller keeps reading the `WorkspaceView.path` wire field, which 0.4 preserves.
-- The main Relay page moved from the removed `settings.plugins.tab` to `settings.section`; Advanced Debug remains its own `settings.section`. `@deepseek-ai/dsh-client-ui-settings-plugins` is no longer referenced. `@deepseek-ai/dsh-client-store` remains because shipped DSH client bundles still provide it through the browser module table.
+- The 0.3.0 series moved the main Relay page from the removed `settings.plugins.tab` to `settings.section`. 0.4.0 removes that Settings registration again: the page now uses `plugins.bundle.config`, `plugins.row.config` and `plugins.bundle.settings`. `@deepseek-ai/dsh-client-ui-settings-plugins` is no longer referenced. `@deepseek-ai/dsh-client-ui-settings` remains because `configForms` comes from it, and `@deepseek-ai/dsh-client-store` remains because shipped DSH client bundles still provide it through the browser module table.
 - Relay routes authorize the WebServer/Connection-admitted interactive owner Peer (`principal.kind === 'owner'`, `interactions: 'answer'`) instead of comparing identity with `connection.browserPeer`, which 0.4 reserves for trusted in-process callers and no longer returns for cookie-authenticated browser or Desktop logins. API-only owner Peers remain denied, and re-admission after awaits still fences revoked credentials. Image reveal uses `desktopFiles.open` (with a legacy `session.openWorkspacePath` fallback).
 - Codex dynamic tool calls use the 0.4 batch-only `ctx.tools.execute({ calls, agent, signal })` contract. Offline title updates append a normalized `session/title` event for the detached replay because `sessionTitle.rename()` accepts only a live Session.
 - DSH 0.4 removed `ChatSnapshot.legacy`; the statistics wrapper reads the shipped `sessionStats`/`tokenUsage` projections and never inspects legacy chat nodes. The stock `stats` composer-pill bridge activates only when the host supplies that entry. The standard 0.4 Desktop profile moved statistics into the optional Inspector profile's Stats view, so Relay's TPS pill is inactive there; the context ring, token usage and Relay's other controls remain available.
 - Codex app-server protocol fields such as `outputSchema` and `workspaceRoots` are unchanged; they are not the removed DSH subagent output schema.
-- The configured row id `relay-codex-host`, patch file, Config field names, stored profile data and preset id `relay-codex` are unchanged.
+- The configured row id `relay-codex-host`, Config namespace, Config field names, patch file, stored profile data, preset id `relay-codex` and stored workbench typeId remain unchanged. The browser client also keeps the existing `data-roy-*` attributes used by its theme and layout tests.
 
-## Relay workbench (roy.36)
+## Relay workbench
 
 Open **Tasks** under the composer in a local Relay conversation. The workbench opens as a standard DSH right sidebar tab. It leaves the composer, native history and status widgets in place. It shows this live turn or the last observed turn, not a reconstructed workspace history. Mode, receipts, live views, review tickets and marks are session-local and reset on disposal or rebind. DSH owns its durable message queue. The interface needs the desktop sidebar and a connected native runtime; unsupported capabilities are unavailable rather than emulated.
 
@@ -42,7 +51,7 @@ Open **Tasks** under the composer in a local Relay conversation. The workbench o
 - **Activity:** Expand consecutive reads, searches and command output, or follow verified child agents. Output is bounded; child history and terminal refresh are on demand. Stop requires confirmation, a new listing and exact current-turn ownership. It cannot terminate arbitrary operating-system processes. The activity panel does not send model requests.
 - **Interactions:** Existing DSH approval and question surfaces remain authoritative. Only a one-time grant can accept a native request. File previews depend on the patch supplied by Codex. Supported non-secret MCP forms require a separate send confirmation; URL, identity challenges and unsupported forms are not submitted.
 
-## Pictures and deliveries (roy.35)
+## Pictures and deliveries
 
 Links from the standard WSL drive mount inside a Windows workspace are now rendered relative to that workspace. This includes quoted paths, percent-encoded names and inline Markdown pictures. Existing messages are not rewritten; request a fresh link for an old result.
 
@@ -54,15 +63,17 @@ Use **Retry** on a failed item from the local owner session. The Host verifies t
 
 ## Where to find it
 
-Open **Settings → DSH-Codex Relay**. With the optional UI Enhancement hub, open **Settings → Plugin settings → DSH-Codex Relay**.
+Open **Plugins → DSH-Codex Relay** in the left sidebar. The page's **Settings** tab renders the Relay tabs below, followed by the Plugin updates section and the Advanced Debug section, then the bundle's component rows. The **Configure** control on the `relay-codex-host` row opens the same Relay page directly. In DSH's agent preset selector, the Relay preset appears as **DSH-Codex relay**; the plugin title stays **DSH-Codex Relay**.
 
 - **Account:** manage isolated Codex account profiles and the existing sign-in flow.
 - **Models:** fetch the native CLI's available models and select the model, effort and service tier. The detected CLI version and executable remain visible here.
 - **Network:** inspect and explicitly save supported proxy settings.
 - **Connection:** select the Linux runtime, inspect the actual CLI version and check for a CLI update.
 - **Session import:** choose a workspace, scan for Codex threads, review the selection and explicitly import. Merely opening the settings or this tab does not start a scan or an import. The old relay import action is no longer registered in the main sidebar.
+- **Plugin updates:** a Git installation pinned to a full commit of this repository can check GitHub tags and update through DSH's native plugin manager. The update action also sits at the head of the Relay plugin page; both controls share one updater state. `tgz`/Release copies show manual-update guidance instead. See [Installation and upgrade](#installation-and-upgrade).
+- **Advanced Debug:** the existing connection readout and Advanced Debug switch. The preference and the conversation header guard behave as before; only the entry point moved from DSH Settings into the Relay plugin page.
 
-Plugin Manager descriptions and the settings controls are available in English and Chinese. This reference document is in English.
+Plugin metadata (the Plugin Manager title/description and the detail documents under `docs/DETAIL*.md`) ships in the languages under `locale/`. The in-page Relay controls remain available in English and Chinese. This reference document is in English.
 
 ## OpenAI API key (optional, separately billed)
 
@@ -73,7 +84,7 @@ Keep your ChatGPT sign-in. Use the **Account** tab on the authenticated local ow
 3. Choose **Use OpenAI API key** and enter the key only in the masked field. The selected official CLI receives the key over app-server stdin and stores it in plain text in the private profile's `auth.json`; Relay does not keep a second credential store. Use only trusted projects and local software. The CLI, local account and network trust chain must be trustworthy; package layout checks are not cryptographic attestation. The dedicated launch pins OpenAI, `https://api.openai.com/v1`, and file storage. Custom launch arguments are unsupported. Other profiles retain their own native settings and ChatGPT login.
 4. **Refresh status** if the operation is unconfirmed. This re-reads the local login without token refresh and reports success or failure with a local completion time. Only key entry requires an empty sign-in, compatible policy, local owner and idle runtime. Local key status is not an upstream validity, credit or model-access check. Use **Models > Fetch models** to check the online directory. Start a new Relay session to use this profile. ChatGPT quota and token refresh do not apply.
 5. Use **ChatGPT subscription** / **OpenAI API** at the top of Account to switch without signing out. The switch saves only profile IDs, remembers the prior subscription (including the default) and API profile, and waits for the native runtime to acknowledge the selection. If a remembered subscription profile no longer exists, the default connection is used. For several unselected API profiles, choose the desired one below. If applying a selection fails, switch back at the top or use **Use default connection** without removing anything. Wait for pending sign-in, active work and maintenance to finish.
-6. Only on the dedicated API profile, **Show full key** is a separate read-only action for the authenticated local browser owner, even during a turn. It checks the live selection, account fence, policy, official launch, private directory and unchanged native file. Only that explicit, non-cacheable reply sends the key through the Host to a selectable read-only field. **Hide key**, focus loss, tab change, closing settings, a profile change or 30 seconds clears the field. Avoid sharing your screen; any copy you make yourself is outside Relay's control. No extra key store, clipboard write, tool, network request or key in ordinary status, errors, logs or command arguments.
+6. Only on the dedicated API profile, **Show full key** is a separate read-only action for the authenticated local browser owner, even during a turn. It checks the live selection, account fence, policy, official launch, private directory and unchanged native file. Only that explicit, non-cacheable reply sends the key through the Host to a selectable read-only field. **Hide key**, focus loss, tab change, closing the plugin page, a profile change or 30 seconds clears the field. Avoid sharing your screen; any copy you make yourself is outside Relay's control. No extra key store, clipboard write, tool, network request or key in ordinary status, errors, logs or command arguments.
 7. **Delete local API key** is destructive and requires separate confirmation while idle. This removes the native login for this profile; it does not revoke the key at OpenAI. Switching or removing a profile never deletes its native files.
 
 API-key mode shows no API used/remaining quota or balance and no quota error. Relay does not request `account/rateLimits/read` for the dedicated API profile: the official Codex CLI rejects ChatGPT rate-limit reads for API-key accounts, and API usage is pay-as-you-go and billed separately from ChatGPT. The existing weekly and 5-hour quota display remains available only for ChatGPT accounts.
@@ -84,7 +95,7 @@ Open Models and choose **Fetch models**. For a supported, idle ChatGPT-backed WS
 
 ### Dedicated API profile (model refresh)
 
-Only an explicit **Fetch models** action via the authenticated local owner's Connection RPC can use the dedicated API login. Opening settings, startup, account notifications and **Refresh status** do not initiate this API request. A local CLI catalog is not proof of API access. No credential is accepted by the fetch action. The trusted selected WSL user's isolated system Python 3 checks the launch, private directory and single-link native file again. Inside WSL it reads only that profile's native API key and sends one TLS-verified `GET https://api.openai.com/v1/models`. No redirects, retries, token exchange, model calls or cache writes. The helper has a 10-second deadline (12 seconds on the host), a 1 MiB body limit and a 5,000-row limit. Only counts and native picker indices or fixed failure categories return; no key, API strings or raw errors enter host responses, arguments or logs. This assumes a trusted Linux user, CLI, OS, CA store and filesystem, not protection from malicious local software. Never swap or edit the native credential file behind the running CLI.
+Only an explicit **Fetch models** action via the authenticated local owner's Connection RPC can use the dedicated API login. Opening the plugin page, startup, account notifications and **Refresh status** do not initiate this API request. A local CLI catalog is not proof of API access. No credential is accepted by the fetch action. The trusted selected WSL user's isolated system Python 3 checks the launch, private directory and single-link native file again. Inside WSL it reads only that profile's native API key and sends one TLS-verified `GET https://api.openai.com/v1/models`. No redirects, retries, token exchange, model calls or cache writes. The helper has a 10-second deadline (12 seconds on the host), a 1 MiB body limit and a 5,000-row limit. Only counts and native picker indices or fixed failure categories return; no key, API strings or raw errors enter host responses, arguments or logs. This assumes a trusted Linux user, CLI, OS, CA store and filesystem, not protection from malicious local software. Never swap or edit the native credential file behind the running CLI.
 
 Direct mode uses direct TLS. Proxy mode supports an explicit credential-free HTTP CONNECT proxy. Inherit considers HTTPS/ALL proxy variables visible in the isolated WSL process, not custom Windows environment forwarding or shell startup files. HTTPS/SOCKS proxies, authenticated proxies, custom CA overrides and custom endpoints are not supported by this lookup. If necessary choose a supported mode under Network before fetching.
 
@@ -106,33 +117,55 @@ An explicit check reads version metadata from the official npm registry. For an 
 
 ## Installation and upgrade
 
-Use **Plugins > Add plugin** or DSH Plugin Manager to install the matching tgz. Copy it to a stable Windows directory first, such as `%LOCALAPPDATA%\dsh-codex-relay-roy\packages`; do not use an unreliable UNC `file://` installation source. Keep the archive currently referenced by the profile.
+Relay is installed and updated through DSH's own Plugin Manager. Nothing in this repository installs a bundle, writes a profile or contacts GitHub by itself.
+
+### Install from GitHub (enables the in-page updater)
+
+Use **Plugins → Add plugin** from the Plugins page and enter a Git specification pinned to a full 40-character commit of https://github.com/shuoli-roy/dsh-codex-relay (for example, the commit that the release tag `v0.4.0` points to):
+
+```text
+git+https://github.com/shuoli-roy/dsh-codex-relay.git#<40-character-commit>
+```
+
+DSH's Plugin Manager treats a Git bundle as updatable only when its saved specification pins a full commit; a branch, tag name or version range is not updatable because DSH could not restore the removed version after a failed update. Full commit hashes are visible on the repository's Tags and Releases pages.
+
+After installation, open **Plugins → DSH-Codex Relay**. The page header shows an update action and the **Settings** tab shows a **Plugin updates** panel. They read the repository's public GitHub tags and call DSH's native `pluginManager.updateBundle` with the newest stable tag's full commit. DSH briefly removes the plugin, installs the selected release and restores the previous version if installation fails. The updater also accepts the previous repository name `shuoli-roy/dsh-codex-relay-roy` when an installed Git source points there. Checking for updates uses GitHub's public API and may be rate-limited; a failed or cached check never claims the installed version is current.
+
+### Install from a tgz or GitHub Release (manual updates)
+
+Download `dsh-codex-relay-0.4.0.tgz` from https://github.com/shuoli-roy/dsh-codex-relay/releases, or build it locally with `npm pack --ignore-scripts --pack-destination release`. Copy the archive to a stable Windows directory first, such as `%LOCALAPPDATA%\dsh-codex-relay\packages`; do not use an unreliable UNC `file://` installation source. Keep the archive currently referenced by the profile. Install it with **Plugins → Add plugin** or DSH's Plugin Manager, and update manually by installing a newer archive the same way.
+
+One-click updates require a copy installed from a full Git commit of the expected repository. A tgz, a Release archive, a branch or tag specification, or a copy from another repository is not treated as updatable: the plugin page shows manual-update guidance and a **Release downloads** link instead, and the tgz must be replaced by hand.
+
+### Upgrading from 0.3.0-roy.40
+
+The 0.4.0 package name is `dsh-codex-relay`, not `dsh-codex-relay-roy`. Both the old and new bundles declare the row id `relay-codex-host`, so never enable them together. Disable or remove `dsh-codex-relay-roy` in Plugins, then install and enable `dsh-codex-relay`. Configuration, account profiles, credentials, history and workbench data keep their existing keys and remain available; no data migration step is required. `scripts/upgrade-plan.mjs` is a pure helper for planning the bundle-list change and is not run automatically.
 
 Do not edit the profile's `package.json` or `cordis.patch.yml`, delete installed modules manually, or enable the old relay package alongside this bundle. Follow the manager's `application`, `warnings` and `nextStep`. A replacement package may require a full DSH restart to load a fresh module generation; wait until active work has finished. An unchanged slot ID alone does not prove that the browser has loaded new code.
 
-Installing the plugin does not upgrade the CLI, sign in, sign out, change the default model, rewrite proxy settings or migrate credentials. Disabling it removes relay access without deleting account files or session history.
+Installing or updating the plugin does not upgrade the Codex CLI, sign in, sign out, change the default model, rewrite proxy settings or migrate credentials beyond the Plugin Manager's own replacement of the bundle. Disabling it removes relay access without deleting account files or session history.
 
 ## Compatibility and maintenance
 
-The supported DSH range is declared in `package.json#engines.dsh`: `^0.4.0-rc.1`. The current implementation targets DSH Desktop 0.4.0-rc.1. A supported range does not imply testing every release in that range.
+The supported DSH range is declared in `package.json#engines.dsh`: `^0.4.0-rc.1`. This build was verified against DSH Desktop 0.4.0-rc.2 (the declared range starts at 0.4.0-rc.1). A supported range does not imply testing every release in that range.
 
-The earlier explicit account-save outcomes, hidden-document login recovery, persistent settings pages and React-owned legacy styles are retained. Some existing legacy controls still depend on Host UI internals and conservative DOM compatibility logic; this release does not claim to eliminate every cross-version risk.
+The earlier explicit account-save outcomes, hidden-document login recovery, persistent plugin configuration pages and React-owned legacy styles are retained. Some existing legacy controls still depend on Host UI internals and conservative DOM compatibility logic; this release does not claim to eliminate every cross-version risk.
 
 ## Development and verification
 
 - `node scripts/build.mjs`
 - `node --test test/*.test.mjs`
-- `test/desktop-admission.test.mjs` runs an additional integration case when launched directly by the DSH runtime with `DSH_INSTALL_DIR` available (for Desktop use its Electron executable with `ELECTRON_RUN_AS_NODE=1`). It uses fresh Cordis scopes, the actual Client and Host Connection packages, the Desktop authentication provider with a random in-memory test credential, and an in-memory route registry. No listener, personal profile, WSL process or live account is used by that test.
-- `node scripts/verify-ui-release.mjs <roy.33-baseline-directory>`
+- `test/desktop-admission.test.mjs`, `test/desktop-questions.test.mjs` and `test/desktop-async-questions.test.mjs` run additional integration cases when launched directly by the DSH runtime with `DSH_INSTALL_DIR` available (for Desktop use its Electron executable with `ELECTRON_RUN_AS_NODE=1`). They use fresh Cordis scopes, the actual Client and Host packages from the installed Desktop ASAR, the Desktop authentication provider with a random in-memory test credential, and in-memory route registries. No listener, personal profile, WSL process or live account is used by those tests.
+- `node scripts/verify-ui-release.mjs` (accepts an optional baseline directory for comparing selected data-contract files)
 
 The build generates `legacy-style-data.json` from the six active legacy CSS modules. CSS imports export class maps without factory-time DOM writes. Mock tests do not access real credentials, perform real sign-in or upgrade the user's CLI. Tests requiring optional reference SDKs report explicit skips.
 
 The migration workspace keeps a private test-only dependency overlay in `.test-deps/` (DSH 0.4.0-rc.1 peers plus React 19) and points only this work directory's `node_modules` at it. It is excluded from the packed plugin. A normal install resolves the host peers from the DSH profile instead.
 
-In the roy.29 isolated Ubuntu rehearsal, the maintenance handler used a disposable copy of the 0.177.1 release, official registry metadata and the official 0.177.3 Linux archive. It returned a background receipt and verified the updated launcher after installation. The old binary and the existing update preference were retained. The disposable copy was removed. This was not a live profile upgrade or a visual browser test. The downloaded archive is bounded and checked as a whole before extraction. An incomplete range can be fetched again on a transient transport failure; this does not repeat the installation.
+In an earlier isolated Ubuntu rehearsal (0.3.0 series), the maintenance handler used a disposable copy of the 0.177.1 release, official registry metadata and the official 0.177.3 Linux archive. It returned a background receipt and verified the updated launcher after installation. The old binary and the existing update preference were retained. The disposable copy was removed. This was not a live profile upgrade or a visual browser test. The downloaded archive is bounded and checked as a whole before extraction. An incomplete range can be fetched again on a transient transport failure; this does not repeat the installation.
 
-For the earlier npm-only update flow, see [roy.24 maintenance notes](docs/maintenance-roy24.md) and [roy.23 history](docs/maintenance-roy23.md).
+For the earlier npm-only update flow, see the [0.3.0-series maintenance notes](docs/maintenance-roy24.md) and the [earlier maintenance history](docs/maintenance-roy23.md). These historical documents keep their original filenames.
 
 ## License and provenance
 
-`LICENSE`, `NOTICE`, `PROVENANCE.json`, `docs/licenses` and the component-origin notices are retained. The relay icon is original artwork under this branch's MIT license. Historical extraction records describe provenance rather than the current package file list.
+`LICENSE`, `NOTICE`, `PROVENANCE.json`, `docs/licenses` and the component-origin notices are retained. The package is maintained by `shuoli-roy`; the upstream MIT copyright (yangbobo2021 and Relay contributors), the `relay-dsh-plugin-codex` v0.2.4 upstream and the `dsh-codex-native-wsl` 0.3.0-wsl.2 baseline remain credited. The relay icon is original artwork under the MIT license. Historical extraction records describe provenance rather than the current package file list. "Roy" identifiers that remain in code and documentation are compatibility keys, historical filenames or provenance records, not the current package name.

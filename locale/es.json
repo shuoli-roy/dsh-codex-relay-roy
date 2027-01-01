@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSH-Codex Relay",
+    "description": "Abre Plugins en la barra lateral izquierda, selecciona DSH-Codex Relay y abre su página Settings. Ejecuta la CLI nativa de Linux Codex en WSL desde DeepSeek Harness: gestiona perfiles de cuenta de Codex, modelos, red, conexión y mantenimiento de la CLI; importa hilos del espacio de trabajo; responde preguntas estructuradas en tarjetas nativas de DSH y responde de forma asíncrona. En Agent presets el preset aparece como DSH-Codex relay; el nombre del complemento sigue siendo DSH-Codex Relay. La página del complemento ofrece «Volver a comprobar» y, si esta copia se instaló desde Git fijado a un commit completo de 40 caracteres, el botón «Actualizar a vX»; las copias tgz o de Release muestran un aviso de actualización manual y deben actualizarse desde Releases. Enviar una respuesta asíncrona tras completarse un turno puede iniciar un nuevo turno facturable; cerrar una tarjeta nunca concede permisos. El perfil opcional de OpenAI API se factura por separado de la suscripción de ChatGPT y guarda su clave en el auth.json local de Codex. Deshabilitar Relay conserva los archivos de cuenta y el historial.",
+    "detail": "docs/DETAIL.es.md"
+  }
+}

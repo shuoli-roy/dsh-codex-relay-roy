@@ -43,7 +43,7 @@ test('shipped top switch clears the field, restores a named subscription and acc
     const value={...saved.value};for(const op of ops)value[op.path[0]]=op.value;
     writes.push(value.wslActiveAccountProfileId); form.set({...saved,revision:revision+1,value});return true;
   };
-  const entry=client.entries.find(x=>x.options.id==='relay-codex-host');const face=entry.options.inject();const props={...face,t:client.t};
+  const entry=client.entries.find(x=>x.options.name==='plugins.bundle.config' && x.options.key==='dsh-codex-relay');const face=entry.options.inject();const props={...face,t:client.t};
   for(const [name,hook] of Object.entries(face.hooks))props['use'+name[0].toUpperCase()+name.slice(1)]=pick=>pick(React.useSyncExternalStore(hook.subscribe,hook.getSnapshot));
   const ui=render(React.createElement(entry.component,props));
   t.after(()=>{ui.unmount();client.dispose();dom.window.close()});

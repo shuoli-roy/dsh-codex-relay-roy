@@ -1,11 +1,12 @@
-import { createElement } from 'react'
+import * as React from 'react'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type { ConnectionHandle } from '@deepseek-ai/dsh-client-connection/client'
 import type { ChatNodeOwnerProps } from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { SettingsSectionOwnerProps } from '@deepseek-ai/dsh-client-ui-settings/client'
+import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import type { SidebarFooterActionOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type {} from '@deepseek-ai/dsh-client-ui-model-selection/client'
+import { createGithubUpdaterToolkit } from '../../github-updater.js'
 import { AdvancedDebugPreference } from '../../advanced-debug-preference.mjs'
 import { openDshSession, sessionSelection } from '../../dsh-client-compat.mjs'
 import { installModelSelection, type ModelSelectionContext } from '../../model-selection.mjs'
@@ -39,7 +40,6 @@ import { CODEX_SETTINGS_NAMESPACE, CodexCardController, type CodexSettings } fro
 
 type DshSlotContractAnchors =
   | ChatNodeOwnerProps
-  | SettingsSectionOwnerProps
   | SidebarFooterActionOwnerProps
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
@@ -51,6 +51,17 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 export const inject = ['slots', 'theme', 'locale', 'sessions', 'workspaces', 'connection', 'configForms', 'uiSession', 'uiWorkspace']
 
 export function apply(ctx: ClientContext): () => void {
+  // Native Git update button on the Relay plugin page and its update panel.
+  // The shared helper injects its own optional remote/pluginManager
+  // dependencies and only acts when both are available. A failure here must
+  // never prevent Relay's own panels from registering.
+  try {
+    createGithubUpdaterToolkit(React).installGithubUpdater(ctx, React, {
+      packageName: 'dsh-codex-relay', repo: 'dsh-codex-relay', repos: ['dsh-codex-relay-roy'],
+    })
+  } catch (err) {
+    console.error('DSH-Codex Relay: GitHub updater unavailable:', err)
+  }
   const advancedDebug = applyAdvancedDebug(ctx)
   applySessionOpenSync(ctx)
   applyConnectionStatus(ctx)
@@ -89,9 +100,13 @@ function applyComposerControls(ctx: ClientContext): void {
   })
 }
 
-/** Register a feature-owned settings section; ui-settings owns the shared form.
- * DSH 0.4 removed `settings.plugins.tab`: `settings.section` entries appear in
- * Settings and are also listed on the Plugins page for this bundle. */
+/** Register the Relay page on the Plugins page; ui-settings owns the shared form.
+ * `plugins.bundle.config` is keyed by the package name and renders on the
+ * bundle page; `plugins.row.config` is keyed by `<package>#<row id>` and lets
+ * the host row ("relay-codex-host") open the same page directly. Relay no
+ * longer registers anything in Settings (`settings.section` was removed in
+ * 0.4.0). The config namespace stays "relay-codex-host" so stored settings and
+ * account profiles remain readable. */
 export function applyRuntimeSettings(ctx: ClientContext): void {
   const connection = ctx.get('connection') as ConnectionHandle
   const card = new CodexCardController(
@@ -105,14 +120,18 @@ export function applyRuntimeSettings(ctx: ClientContext): void {
     refresh: () => refreshImportedWorkspace(ctx.sessions, ctx.workspaces),
   })
   ctx.effect(() => () => { workspaceImport.dispose(); card.dispose() }, 'relay-codex: settings controllers')
-  const t = ctx.locale.bind('relay.codex')
-  ctx.slots.inject('settings.section', () => ctx.slots.register({
-    name: 'settings.section',
-    id: CODEX_SETTINGS_NAMESPACE,
-    order: 20,
-    label: () => t('runtimeTitle'),
+  const inject = () => ({ ...face, workspaceImport })
+  ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
+    name: 'plugins.bundle.config',
+    key: 'dsh-codex-relay',
     locale: 'relay.codex',
-    inject: () => ({ ...face, workspaceImport }),
+    inject,
+  }, CodexCard))
+  ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
+    name: 'plugins.row.config',
+    key: 'dsh-codex-relay#relay-codex-host',
+    locale: 'relay.codex',
+    inject,
   }, CodexCard))
 }
 
@@ -158,13 +177,15 @@ function applySessionOpenSync(ctx: ClientContext): void {
 
 function applyAdvancedDebug(ctx: ClientContext): AdvancedDebugPreference {
   ctx.effect(() => ctx.locale.register('relay.codex', { zh, en }), 'relay-codex: dictionaries')
-  const t = ctx.locale.bind('relay.codex')
   const advancedDebug = new AdvancedDebugPreference()
   const hooks: Pick<AdvancedDebugInjected, 'hooks'> = { hooks: { advancedDebug } }
   ctx.effect(() => () => { advancedDebug.dispose() }, 'relay-codex: advanced debug preference')
-  ctx.slots.inject('settings.section', () => ctx.slots.register({
-    name: 'settings.section', id: 'relay-codex-advanced-debug', order: 90,
-    label: () => t('advancedNav'), locale: 'relay.codex',
+  // Advanced Debug is a separate bundle settings section inside the Relay
+  // plugin page, below the main configuration page. The section itself
+  // returns null for every bundle except dsh-codex-relay.
+  ctx.slots.inject('plugins.bundle.settings', () => ctx.slots.register({
+    name: 'plugins.bundle.settings', id: 'dsh-codex-relay-advanced-debug', order: 90,
+    locale: 'relay.codex',
     inject: (): AdvancedDebugInjected => ({ ...hooks, setAdvancedDebug: enabled => { advancedDebug.set(enabled) } }),
   }, AdvancedDebugSection))
   ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({

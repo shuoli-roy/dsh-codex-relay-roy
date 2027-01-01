@@ -1,3 +1,3 @@
-name: DSH-Codex Relay
+name: DSH-Codex relay
 description: Run and resume native Codex CLI threads from WSL inside DSH.
 order: 2

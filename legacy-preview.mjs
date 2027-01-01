@@ -1,4 +1,4 @@
-// Shared browser/Host recognizer for pre-roy.34 fallback blocks. Text alone is
+// Shared browser/Host recognizer for fallback blocks from releases before 0.4.0. Text alone is
 // NOT a capability: the Host additionally verifies native thread and item IDs.
 export function legacyGroup(event) {
   if (event?.type!=='assistant/message' || event.surfaceOp!=='append' || !Number.isSafeInteger(event.seq) || event.seq<0) return null;

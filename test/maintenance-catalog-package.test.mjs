@@ -28,7 +28,7 @@ async function fixture(t, respond) {
     if(channel==='/relay-codex-cli'&&method==='read')return {ok:true,value:cli}
     calls.push([channel,method,JSON.parse(JSON.stringify(args))]);return respond(channel,method,args)
   }})
-  const entry=client.entries.find(x=>x.options.id==='relay-codex-host'); const face=entry.options.inject(); const props={...face,t:client.t}
+  const entry=client.entries.find(x=>x.options.name==='plugins.bundle.config' && x.options.key==='dsh-codex-relay'); const face=entry.options.inject(); const props={...face,t:client.t}
   for(const [key,hook] of Object.entries(face.hooks)) props['use'+key[0].toUpperCase()+key.slice(1)] = pick=>pick(React.useSyncExternalStore(hook.subscribe,hook.getSnapshot))
   const ui=render(React.createElement(entry.component,props))
   t.after(()=>{ui.unmount();client.dispose();dom.window.close()})

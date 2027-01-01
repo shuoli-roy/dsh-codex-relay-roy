@@ -1,8 +1,8 @@
-DSH-Codex relay Roy is an independently maintained local fork.
-Baseline: dsh-codex-native-wsl 0.3.0-wsl.2 supplied by the user; original upstream relay-dsh-plugin-codex v0.2.4.
+DSH-Codex Relay is an independently maintained fork published by shuoli-roy (package dsh-codex-relay 0.4.0; earlier fork releases used the package name dsh-codex-relay-roy through 0.3.0-roy.40).
+Upstream: relay-dsh-plugin-codex v0.2.4 by yangbobo2021 (MIT, Copyright (c) 2026 yangbobo2021 and Relay contributors); baseline: dsh-codex-native-wsl 0.3.0-wsl.2 supplied by the user.
 Original MIT copyright and license notices remain in LICENSE and docs/licenses.
 Source reconstruction comes from embedded sourcesContent, not a complete upstream repository checkout. See PROVENANCE.json.
-Roy changes: independent package identity, reproducible local build/test scaffolding, revised context placement, settings features, and WSL Codex process-scoped network configuration.
+Fork changes: independent package identity, reproducible local build/test scaffolding, revised context placement, settings features, native Plugins-page configuration, GitHub-release updating through DSH's plugin manager, and WSL Codex process-scoped network configuration.
 Network settings UX, HTTP(S) origin validation and anonymous-probe classifications are informed by DSH-Codex connect Roy 0.2.1-roy.2 (Copyright 2026 Frank Song; Apache-2.0). Its license is retained in docs/licenses/codex-connect-LICENSE. The Windows Undici global dispatcher and OAuth/account data are not copied or used by the WSL relay network implementation.
-Starting with roy.26 this tarball no longer includes the shared sidebar import module. Its historical license, notice and provenance are retained. The relay now owns the import controls in its own plugin panel.
+Starting with the 0.3.0-roy.26 tarball this fork no longer includes the shared sidebar import module. Its historical license, notice and provenance are retained. The relay now owns the import controls in its own plugin panel.
 No credential files or Codex history were copied into this project. baseline/ contains only the installed plugin package snapshot and is excluded from release files.

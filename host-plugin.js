@@ -5,7 +5,7 @@ import { CodexRuntimeController, createCodexExecutionPlugin } from "./plugin.mjs
 import { createDshCodexPlugin } from "./dsh-plugin.js";
 import { isVolatile } from "@deepseek-ai/cosmokit";
 import { DEFAULT_WSL_PROXY_URL, normalizeWslNetworkSettings } from "./codex-network-config.mjs";
-export const name = "dsh-codex-relay-roy";
+export const name = "dsh-codex-relay";
 export const inject = [
   "agents", "approval", "attachments", "llm", "sessions", "sessionData", "sessionPersistence", "tools", "typert",
   "userQuestions", "webServer", "workspaceRegistry", "sessionTitle",

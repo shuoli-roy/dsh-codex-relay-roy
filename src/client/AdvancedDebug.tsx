@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import type {
   InjectFace, PropsLocale, PropsRuntime,
 } from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import css from './AdvancedDebug.module.css'
 import { statusLocaleKey } from './codex-status-client.mjs'
 import { useCodexStatus } from './CodexStatus.tsx'
@@ -17,7 +18,8 @@ export interface AdvancedDebugInjected {
   setAdvancedDebug: (enabled: boolean) => void
 }
 
-type AdvancedDebugSectionProps = PropsRuntime<'settings.section'>
+// Rendered as a `plugins.bundle.settings` section inside the Relay plugin page.
+type AdvancedDebugSectionProps = PropsRuntime<'plugins.bundle.settings'>
   & InjectFace<AdvancedDebugInjected>
   & PropsLocale<'relay.codex'>
 
@@ -25,8 +27,18 @@ type AdvancedDebugGuardProps = PropsRuntime<'conversation.session.header.actions
   & InjectFace<Pick<AdvancedDebugInjected, 'hooks'>>
 
 export function AdvancedDebugSection({
-  useAdvancedDebug, setAdvancedDebug, t,
+  subject, ...props
 }: AdvancedDebugSectionProps): ReactNode {
+  // Bundle settings entries are shared by every plugin detail page. Only the
+  // Relay bundle renders this section. The filter wraps the hook-using body so
+  // hook order never depends on which subject the page currently shows.
+  if (subject.kind !== 'bundle' || subject.pkg.name !== 'dsh-codex-relay') return null
+  return <AdvancedDebugSectionContent {...props} />
+}
+
+function AdvancedDebugSectionContent({
+  useAdvancedDebug, setAdvancedDebug, t,
+}: Omit<AdvancedDebugSectionProps, 'subject'>): ReactNode {
   const enabled = useAdvancedDebug((value: boolean) => value)
   const codexStatus = useCodexStatus()
   return (

@@ -110,6 +110,8 @@ for (const locale of ['zh','en']) test(`real stock StatsPills ${locale}: masks h
     assert.equal(rateButton.getAttribute('aria-controls'), panel.id);
     assert.equal(document.activeElement, panel);
     assert.match(panel.textContent, /relay-codex/); assert.match(panel.textContent, /gpt-5\.4/);
+    assert.match(panel.textContent, locale === 'zh' ? /DSH-Codex Relay（relay-codex）/ : /Dsh-Codex Relay \(relay-codex\)/);
+    assert.doesNotMatch(panel.textContent, /Roy relay/);
     assert.match(panel.textContent, locale === 'zh' ? /第 未知 轮 \/ 第 未知 步/ : /Turn Unknown \/ step Unknown/);
     assert.match(panel.textContent, locale === 'zh' ? /不是模型生成速度/ : /not model generation speed/);
     fireEvent.pointerDown(panel); assert.equal(document.querySelector('.royStats_panel'), panel);

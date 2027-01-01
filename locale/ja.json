@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSH-Codex Relay",
+    "description": "左サイドバーの Plugins で DSH-Codex Relay を選び、Settings ページを開きます。WSL のネイティブ Linux Codex CLI を DeepSeek Harness から利用し、Codex アカウントプロファイル、モデル、ネットワーク、接続、CLI メンテナンスを管理できます。ワークスペースのスレッドをインポートし、構造化された質問には DSH ネイティブのカードで回答し、非同期にも返信できます。Agent presets でのプリセット表示名は DSH-Codex relay、プラグイン名は DSH-Codex Relay のままです。プラグインのページには「再確認」と、完全な 40 文字のコミットに固定した Git からインストールした場合の「vX に更新」ボタンがあります。tgz や Release からインストールしたコピーには手動更新の案内が表示され、Releases から新版を入手する必要があります。ターン完了後に非同期の回答を送信すると、新たな課金対象ターンが始まる場合があります。カードを閉じても権限は付与されません。オプションの OpenAI API プロファイルは ChatGPT サブスクリプションとは別に課金され、キーは Codex のローカル auth.json に保存されます。Relay を無効にしても、アカウントファイルと履歴は保持されます。",
+    "detail": "docs/DETAIL.ja.md"
+  }
+}

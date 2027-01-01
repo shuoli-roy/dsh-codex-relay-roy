@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import { JSDOM } from 'jsdom'
 import { pkg, root, startClient } from './helpers/relay-client-fixture.mjs'
 
-// The shared hub owns the actual footer. Checking only Roy's registered slots
+// The shared hub owns the actual footer. Checking only Relay's registered slots
 // would miss a patch that continued to activate that separate client module.
 test('active bundle neither mounts nor requires the shared sidebar import hub', () => {
   const patch = fs.readFileSync(new URL(pkg.dsh.bundle.patch, root), 'utf8').replace(/^\s*#.*$/gm, '')
@@ -24,11 +24,24 @@ test('complete browser artifact loads and applies official slot/config contracts
     const opts = f.entries.map(e => e.options)
     const dock = opts.find(o => o.name === 'conversation.composer.dock'); assert.ok(dock)
     assert.equal(dock.order, 10); assert.equal(dock.id, 'roy-codex-context')
-    assert.deepEqual(opts.filter(o => o.name === 'settings.section').map(o => o.id).sort(),
-      ['relay-codex-advanced-debug', 'relay-codex-host'])
+    // Relay 0.4.0 no longer registers in Settings. Its page lives on the
+    // Plugins page for both the bundle and the relay-codex-host row.
+    assert.equal(opts.some(o => o.name === 'settings.section'), false, 'Relay must not register a Settings section')
+    assert.equal(opts.some(o => o.id === 'relay-codex-advanced-debug'), false)
+    const bundleConfig = f.entries.filter(e => e.options.name === 'plugins.bundle.config')
+    assert.deepEqual(bundleConfig.map(e => e.options.key), ['dsh-codex-relay'])
+    const rowConfig = f.entries.filter(e => e.options.name === 'plugins.row.config')
+    assert.deepEqual(rowConfig.map(e => e.options.key), ['dsh-codex-relay#relay-codex-host'])
+    assert.equal(bundleConfig[0].component, rowConfig[0].component, 'bundle and row pages render the same settings component')
+    assert.equal(typeof bundleConfig[0].options.inject, 'function')
+    const debugSections = f.entries.filter(e => e.options.name === 'plugins.bundle.settings')
+    assert.deepEqual(debugSections.map(e => e.options.id), ['dsh-codex-relay-advanced-debug'])
+    assert.equal(debugSections[0].options.order, 90)
+    assert.ok(f.injectedSlots.includes('plugins.bundle.config') && f.injectedSlots.includes('plugins.row.config'))
+    assert.ok(f.injectedSlots.includes('plugins.bundle.settings'))
     for (const slot of ['sidebar.footer.action', 'relay.session-import.provider']) {
-      assert.equal(f.injectedSlots.includes(slot), false, `Roy must not inject the old global ${slot}`)
-      assert.equal(opts.some(o => o.name === slot), false, `Roy must not register or shadow ${slot}`)
+      assert.equal(f.injectedSlots.includes(slot), false, `Relay must not inject the old global ${slot}`)
+      assert.equal(opts.some(o => o.name === slot), false, `Relay must not register or shadow ${slot}`)
     }
     assert.equal(opts.some(o => o.id === 'relay-session-import-hub'), false)
     assert.equal(f.events.includes('relay-codex-process'), false, 'private process ownership must not be registered')

@@ -1,7 +1,7 @@
 {
   "version": 3,
   "sources": ["../typert.host.mjs"],
-  "sourcesContent": ["// Roy package owns no generated remote service schemas; account RPC has explicit registration.\nexport const TYPERT = {\n  package: 'dsh-codex-relay-roy',\n  face: 'host',\n  schemas: [],\n  invocations: [],\n  model: { services: [], events: [], objects: [] },\n};\n"],
+  "sourcesContent": ["// DSH-Codex Relay owns no generated remote service schemas; account RPC has explicit registration.\nexport const TYPERT = {\n  package: 'dsh-codex-relay',\n  face: 'host',\n  schemas: [],\n  invocations: [],\n  model: { services: [], events: [], objects: [] },\n};\n"],
   "mappings": "AACO,MAAM,SAAS;AAAA,EACpB,SAAS;AAAA,EACT,MAAM;AAAA,EACN,SAAS,CAAC;AAAA,EACV,aAAa,CAAC;AAAA,EACd,OAAO,EAAE,UAAU,CAAC,GAAG,QAAQ,CAAC,GAAG,SAAS,CAAC,EAAE;AACjD;",
   "names": []
 }

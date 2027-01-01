@@ -1,11 +1,24 @@
 {
-  "name": "dsh-codex-relay-roy",
+  "name": "dsh-codex-relay",
   "displayName": "DSH-Codex Relay",
-  "version": "0.3.0-roy.40",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
-  "description": "Independently maintained Roy relay for official Linux Codex through WSL on DSH Desktop.",
+  "description": "Independently maintained relay for the official Linux Codex CLI through WSL on DSH Desktop.",
   "license": "MIT",
+  "author": "shuoli-roy",
+  "contributors": [
+    "yangbobo2021",
+    "Relay contributors"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shuoli-roy/dsh-codex-relay.git"
+  },
+  "homepage": "https://github.com/shuoli-roy/dsh-codex-relay#readme",
+  "bugs": {
+    "url": "https://github.com/shuoli-roy/dsh-codex-relay/issues"
+  },
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
     "dsh": "^0.4.0-rc.1"
@@ -29,6 +42,7 @@
     "scripts/build.mjs",
     "scripts/upgrade-plan.mjs",
     "scripts/verify-ui-release.mjs",
+    "docs/DETAIL*.md",
     "docs/licenses",
     "docs/maintenance-roy23.md",
     "docs/maintenance-roy24.md",
@@ -54,6 +68,7 @@
     "PROVENANCE.json",
     "*.mjs",
     "*.js",
+    "*.d.ts",
     "*.mts",
     "!desktop-reference-client.js",
     "!scripts/inspect-desktop.mjs",
@@ -82,7 +97,9 @@
         "@deepseek-ai/dsh-api-session-controller",
         "@deepseek-ai/dsh-api-workspace-controller",
         "@deepseek-ai/dsh-client-ui-chat",
-        "@deepseek-ai/dsh-client-ui-model-selection"
+        "@deepseek-ai/dsh-client-ui-model-selection",
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
       ]
     }
   },

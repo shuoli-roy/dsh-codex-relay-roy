@@ -34,6 +34,8 @@ type Props = {
 const invalid=(code='TURN_UNAVAILABLE')=>Object.assign(Error('Relay task unavailable'),{code})
 const icons = {controls:ListChecks,review:Files,activity:Activity}
 
+// Persisted compatibility key: workbench state is stored under this typeId in
+// existing sessions. Do not rename it with the package identity.
 const typeId='dsh-codex-relay-roy/workbench'
 const kind='roy-codex-workbench'
 export function installWorkbench(ctx:any) {
